@@ -26,9 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import filechannel  # noqa: E402
-import qrchannel  # noqa: E402
-import signer  # noqa: E402
+import filechannel
+import qrchannel
+import signer
 
 # A-22: the pure signer has no BIP39. This is exactly the key the old
 # "abandon x11 about" mnemonic produced on regtest, so every address,
@@ -54,15 +54,11 @@ def expect_raises(name, excs, fn, *args, **kwargs):
     except excs as exc:
         ok(f"{name}: raised {type(exc).__name__}")
         return
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         fail(f"{name}: raised UNCONTROLLED {type(exc).__name__}: {exc}")
         return
     fail(f"{name}: returned/accepted, expected {excs}")
 
-
-# ======================================================================
-#  Regtest harness (single bitcoind for the whole suite)
-# ======================================================================
 
 def setup_regtest(rpc):
     """Core Signer session + coordinator watch wallet funded with real coins."""
@@ -358,7 +354,7 @@ def attack_malformed(rpc):
             a2.feed(frame)
         except qrchannel.QrChannelError:
             pass
-        except Exception as exc:      # noqa: BLE001
+        except Exception as exc:
             uncontrolled.append(f"{label}: {type(exc).__name__}: {exc}")
         if a2.psbt_b64 is not None:
             assembled.append(label)
@@ -441,7 +437,7 @@ def attack_hostile_envelope():
             out = filechannel.write_signed(src, payload)
         except filechannel.FileChannelError as exc:
             ok(f"attack7 write: a full medium is refused ({str(exc)[:44]})")
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:
             fail(f"attack7 write: uncontrolled {type(exc).__name__}: {exc}")
         else:
             fail(f"attack7 write: said it wrote {out.name}, and put "
@@ -567,10 +563,6 @@ def attack_replay(rpc):
 
 
 
-# ======================================================================
-#  Runner
-# ======================================================================
-
 def _free_port():
     import socket
     s = socket.socket()
@@ -582,9 +574,7 @@ def _free_port():
 
 def main():
     datadir = tempfile.mkdtemp(prefix="coresigner-adv-regtest-")
-    # A private RPC port, written into the datadir conf so bitcoin-cli finds
-    # it. This isolates the suite from any other regtest daemon that a
-    # concurrent session may be running on the default port.
+    # bitcoin-cli finds the private RPC port in the datadir bitcoin.conf.
     rpcport = _free_port()
     Path(datadir, "bitcoin.conf").write_text(f"[regtest]\nrpcport={rpcport}\n")
     daemon = subprocess.Popen(
@@ -600,7 +590,6 @@ def main():
             except RuntimeError:
                 time.sleep(0.5)
 
-        # No-bitcoind tests first (fast, independent of the daemon).
         attack_hostile_envelope()
 
         setup_regtest(rpc)
@@ -614,7 +603,7 @@ def main():
         try:
             rpc.call("stop")
             daemon.wait(timeout=30)
-        except Exception:  # noqa: BLE001
+        except Exception:
             daemon.kill()
         shutil.rmtree(datadir, ignore_errors=True)
 

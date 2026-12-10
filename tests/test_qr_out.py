@@ -15,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-from PIL import Image  # noqa: E402
-import qrchannel  # noqa: E402
-import screens  # noqa: E402
-import hal  # noqa: E402
-import main as coresigner_main  # noqa: E402
+from PIL import Image
+import qrchannel
+import screens
+import hal
+import main as coresigner_main
 
 fails = []
 
@@ -35,8 +35,6 @@ def bad(m):
 
 PANEL_W, PANEL_H = 320, 240
 
-
-# --- D11: integer scaling, square modules, quiet zone ---------------------
 
 def module_edges_are_integral(src, out, factor):
     """Every source pixel must map to an exact factor x factor block."""
@@ -54,7 +52,7 @@ def module_edges_are_integral(src, out, factor):
 
 
 src = Image.new("RGB", (60, 60), "white")
-for x in range(0, 60, 2):          # a striped pattern stands in for modules
+for x in range(0, 60, 2):
     for y in range(60):
         src.putpixel((x, y), (0, 0, 0))
 
@@ -74,10 +72,6 @@ if out.size != (PANEL_W, PANEL_H):
 else:
     ok("qr_frame returns exactly the panel size")
 
-# Every module is box_size pixels wide because box_size is an int, so a
-# square QR stays square and no module is a fraction of a pixel. Checked
-# on the real frames rather than on the striped stand-in, because the
-# scaling now happens when the code is rendered and not afterwards.
 _probe = qrchannel.frames_to_images(
     qrchannel.psbt_to_frames(base64.b64encode(b"psbt\xff" * 200).decode()),
     panel=(200, 200))
@@ -129,8 +123,6 @@ for panel in ((320, 240), (240, 240)):          # SeedSigner+ hat, pocket hat
             bad(f"panel {panel}, fragment {mfl} ({longest} chars): "
                 f"frames overflow the panel: {set(over)}")
             continue
-        # One size for the whole set: a set that changes size mid-animation
-        # makes a scanner re-acquire on every frame.
         if len({i.size for i in imgs}) != 1:
             bad(f"panel {panel}, fragment {mfl}: the animation changes size "
                 f"between frames: {sorted({i.size for i in imgs})}")
@@ -230,8 +222,6 @@ elif outcome is not None:
     bad(f"state_sign returned {outcome!r} after an unshowable QR")
 
 
-# --- D12: the animation repeats, is paced, and a key stops it -------------
-
 class CountingDisplay:
     width, height = PANEL_W, PANEL_H
 
@@ -266,13 +256,13 @@ frames = [f"ur:crypto-psbt/{i}-4/abcdefgh" for i in range(4)]
 display = CountingDisplay()
 buttons = BlockingButtons()
 session = coresigner_main.Session(display, buttons, FakeRpc())
-session.animate = True             # the path that ships to the device
+session.animate = True
 
 worker = threading.Thread(target=session._show_qr_loop,
                           args=(frames,), kwargs={"delay": 0.02},
                           daemon=True)
 worker.start()
-time.sleep(0.45)                   # long enough for several full cycles
+time.sleep(0.45)
 with display.lock:
     during = len(display.shown)
 buttons.release.set()
@@ -290,8 +280,6 @@ else:
     ok(f"_show_qr_loop repeats ({during} frames shown for {len(frames)} "
        "parts, so the coordinator can catch every one)")
 
-# Pacing: with a 0.02s delay, ~0.45s of running cannot produce hundreds of
-# frames. An unpaced loop would spin at the display's full rate.
 if during > 200:
     bad(f"_show_qr_loop is not paced: {during} frames in 0.45s")
 else:
@@ -316,14 +304,7 @@ else:
     ok("every animated frame is panel-sized and letterboxed")
 
 
-# The busy spinner must be stopped BEFORE a screen that blocks.
-# _tool_leak_check and _confirm_typed_key both call stop() in their
-# except block AND in a finally. That looks like duplication and is not:
-# finally runs after the handler, and _hold paints then waits on a
-# button, so without the early call the animation repaints over the
-# error every 150ms and the operator waits on a busy screen for ever.
-# Deleting the "redundant" call on 2026-09-07 reproduced exactly that.
-import screens                                          # noqa: E402
+import screens
 
 _painted = []
 
@@ -339,7 +320,7 @@ class _Disp:
 # first version rebuilt the try/except here and passed with the early
 # stop() deleted from main.py, which pinned the rule and not the code
 # (2026-09-07).
-import signer                                           # noqa: E402
+import signer
 
 
 def _panel_after_core_refuses():
@@ -354,7 +335,7 @@ def _panel_after_core_refuses():
         RuntimeError("Core says no"))
 
     def slow_read(self):
-        time.sleep(0.35)        # the operator is reading the screen
+        time.sleep(0.35)
         return real_read(self)
 
     hal.DevButtons.read = slow_read
@@ -390,9 +371,9 @@ else:
 # code is 181 across, and screens.QR_MAX_PX is 190. Nothing pinned that
 # gap, so lowering QR_MAX_PX would have reopened the crop in silence
 # (found reading qrchannel.py, 2026-09-08).
-import qrcode                                              # noqa: E402
+import qrcode
 
-BORDER = 2                          # qrchannel.text_to_image's default
+BORDER = 2
 _v40 = qrcode.QRCode(box_size=1, border=BORDER,
                      error_correction=qrcode.constants.ERROR_CORRECT_M)
 _v40.add_data("x" * 2300)          # the most ECC-M carries at version 40
@@ -409,7 +390,6 @@ else:
     ok(f"the widest QR is {_widest} modules and QR_MAX_PX is "
        f"{screens.QR_MAX_PX}, so the export code always fits its card")
 
-# ...and when it genuinely cannot fit, it refuses rather than clamping.
 try:
     qrchannel.text_to_image("x" * 200, panel=(40, 40))
 except qrchannel.QrChannelError:
@@ -421,7 +401,6 @@ else:
     bad("a code too large for its panel came back anyway; qr_export would "
         "paste it cropped")
 
-# ...and a text no QR can carry is a message, not a dead process.
 try:
     qrchannel.text_to_image("x" * 2400, panel=(320, screens.QR_MAX_PX))
 except qrchannel.QrChannelError:

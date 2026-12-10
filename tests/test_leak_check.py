@@ -159,9 +159,9 @@ else:
 #    neither had run. A verdict can also be lost AFTER the parser, and
 #    reading `verdict in (...)` could never see that.
 sys.path.insert(0, str(ROOT / "coresigner"))
-import hal                          # noqa: E402
-import main as coresigner_main           # noqa: E402
-import screens                      # noqa: E402
+import hal
+import main as coresigner_main
+import screens
 
 
 class NullDisplay:

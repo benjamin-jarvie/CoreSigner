@@ -17,12 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 sys.path.insert(0, str(ROOT / "tests"))
-import hal                              # noqa: E402
-import main as coresigner_main               # noqa: E402
-import screens                          # noqa: E402
-from PIL import ImageDraw               # noqa: E402
-import signer                           # noqa: E402
-from e2e_keys import (check_keys, commit_presses,  # noqa: E402
+import hal
+import main as coresigner_main
+import screens
+from PIL import ImageDraw
+import signer
+from e2e_keys import (check_keys, commit_presses,
                       grid_presses, text_keys)
 
 # A real regtest master private key, the one every other suite signs with.
@@ -156,7 +156,7 @@ else:
 # The whole of map correction C1. Ben, 2026-09-19: "if you type
 # something incorrect, the box goes red and you can't move forward."
 
-_one_more = BAD_PAGE[:AT + 2]          # the wrong one, then one more
+_one_more = BAD_PAGE[:AT + 2]
 sess, (got, made) = run_full(check_keys(PAGES[0], _one_more), PAGES[0])
 _box, _char = AT // 4 + 1, AT % 4 + 1
 if not drew(sess, screens.wrong_character(320, 240, _box, _char,
@@ -235,8 +235,8 @@ def _walk(cur, target):
             return seen[at]
         for k in ("u", "d", "l", "r"):
             nxt = coresigner_main._cell_move(k, _CELLS, at)
-            if nxt not in seen:                 # a move that does not move
-                seen[nxt] = seen[at] + k        # is never put in the route
+            if nxt not in seen:
+                seen[nxt] = seen[at] + k
                 queue.append(nxt)
     raise AssertionError(f"no route to cell {target}")
 
@@ -264,7 +264,7 @@ _real_te = screens.text_entry
 
 
 def _tap(*a, **kw):
-    _drawn.append(a[3])                  # the typed string, as drawn
+    _drawn.append(a[3])
     return _real_te(*a, **kw)
 
 
@@ -381,14 +381,13 @@ def _refuse_once(_rpc, text):
     return signer.WALLET
 
 
-# The grid opens holding the prefix, so the person types what follows.
 TAIL = "e5YMU9gH"
 TYPED = signer.TESTNET_PREFIX + TAIL
 _real_open = signer.open_session_xprv
 signer.open_session_xprv = _refuse_once
 try:
     sess = session(text_keys("xprv", TAIL)       # type it, then DONE
-                   + "a"                         # dismiss FAILED
+                   + "a"
                    + commit_presses("xprv", 0, 0))   # DONE again, as-is
     sess._key_xprv_typed()
 finally:
@@ -587,7 +586,7 @@ def _tagged_scanning(w, h, *a, **k):
 screens.scanning = _tagged_scanning
 try:
     sess._keymaterial("key")          # the REAL caller, not _scan_until
-except Exception:                                  # noqa: BLE001
+except Exception:
     pass
 finally:
     screens.scanning = real_scanning
@@ -647,8 +646,6 @@ for verdict, want_text, why in (
 # the person went back and wrote the corrections down, which nothing on
 # the device can see.
 
-# (box, character, what it should be). The list says what to WRITE,
-# not only where to look (Ben, 2026-09-23).
 MADE = [(7, 3, "C"), (14, 1, "8"), (22, 4, "w")]
 signer.opens_wallet = lambda *a, **k: True
 try:
@@ -686,13 +683,13 @@ _real_entry_fn = coresigner_main.Session._check_entry
 
 def _watch_entry(self, label, want, typed, box_numbers=None, ask=None):
     asked.append((label, typed, box_numbers, sorted(ask or ())))
-    return want, []                      # typed back clean
+    return want, []
 
 
 coresigner_main.Session._check_entry = _watch_entry
 signer.opens_wallet = lambda *a, **k: True
 try:
-    sess = session("a" + "a")            # RECHECK, then dismiss the verdict
+    sess = session("a" + "a")
     got = sess._confirm_typed_key(KEY, "coresigner-73c5da0a", "73c5da0a",
                                   RECHECK_MADE)
 finally:
@@ -703,7 +700,7 @@ finally:
 # 2026-09-23), and only the WRONG characters blank, everything else
 # already filled and out of reach (Ben, 2026-09-24).
 _r_want = KEY[4:8] + KEY[16:20]
-_r_ask = [0, 5]                          # box 2 char 1, box 5 char 2
+_r_ask = [0, 5]
 _r_typed = "".join(" " if n in _r_ask else c for n, c in enumerate(_r_want))
 want_asked = [("RECHECK  2  CHARACTERS", _r_typed, [2, 5], _r_ask)]
 if asked != want_asked:

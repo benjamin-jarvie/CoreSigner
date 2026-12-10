@@ -134,7 +134,7 @@ if left:
 else:
     ok(f"all {len(h)} masks are gone")
 
-import shutil                                        # noqa: E402
+import shutil
 shutil.rmtree(fake, ignore_errors=True)
 print()
 print("FAILED %d" % len(fails) if fails else "ALL PASS")

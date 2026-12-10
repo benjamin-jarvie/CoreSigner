@@ -49,7 +49,6 @@ def tilt(img, degrees):
     d = int(w * degrees / 100.0)
     src = [(0, 0), (w, 0), (w, h), (0, h)]
     dst = [(d, 0), (w, 0), (w - d, h), (0, h)]
-    # solve the 8-coefficient perspective transform
     A, B = [], []
     for (x, y), (u, v) in zip(dst, src, strict=True):
         A += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
@@ -119,7 +118,6 @@ def main():
                 verdicts[(script_type, density, fill)] = cells
             print()
 
-    # the one number that decides ticket 03
     print("=" * 78)
     for density in ("NORMAL", "LOW"):
         worst = []

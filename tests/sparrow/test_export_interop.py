@@ -17,8 +17,8 @@ from harness import Java, Regtest, Results
 
 sys.path.insert(0, str(harness.REPO / "coresigner"))
 import qrchannel
-import screens  # noqa: E402
-import signer  # noqa: E402
+import screens
+import signer
 
 #: How many of the eight masks must decode. ISSUES.md E-6.
 #:
@@ -42,10 +42,6 @@ import signer  # noqa: E402
 #: and sits well clear of the measured floor of 5.
 MIN_MASKS = 3
 
-#: Descriptors measured at 7 of 8, kept so every run meets awkward
-#: content instead of drawing for it. A generated key still runs beside
-#: them, because what Core really writes is the thing under test and a
-#: frozen corpus cannot notice Core changing.
 HARD_DESCRIPTORS = [
     ("pkh", "pkh([4abbcc4c/44h/1h/0h]tpubDCSALTaVF5mgfGbPu2Hn8PQkAomNX1Zvwg"
             "JJYn7FHFjfUZcnESg4hR53UMZCaDX5UgNXKKyDNC4bksPLegrUdmi5narMjs7a"
@@ -103,7 +99,6 @@ def main():
                          "byte-identical" if decoded == desc
                          else f"got {decoded[:60]!r}")
 
-            # Sparrow's own library must accept the string Core wrote.
             out = java("SparrowDesc", "REGTEST", desc, 5, tags=("INFO", "OUT"))
             info = "\n".join(out["INFO"])
             sparrow_addrs = [line.split("\t")[1] for line in out["OUT"]]
@@ -127,18 +122,12 @@ def main():
             # SeedSigner's own "Static" export.
             key = signer.account_key(desc)
 
-            # What the form is FOR is what it leaves out. Checked against
-            # the descriptor's own characters rather than against the
-            # function that built it (rule 2).
             r.record(f"{kind}: the account key drops the wrapper, the "
                      f"branch and the checksum",
                      ("(" not in key and ")" not in key
                       and "#" not in key and not key.endswith("*")),
                      key[:34] + "…")
 
-            # The fingerprint and the path Core itself wrote, pulled out
-            # of Core's string here by a plain split, so this assertion
-            # does not lean on `origin_of` or on `account_key`.
             inside = desc[desc.index("[") + 1:desc.index("]")]
             core_fp, core_path = inside.split("/", 1)
             r.record(f"{kind}: the account key carries Core's own "
@@ -170,14 +159,10 @@ def main():
                      f"account key, so the descriptor row has to stay",
                      said.startswith("REFUSED"), said[:70])
 
-            # The two coordinators whose code I cannot run here, each
-            # transcribed from its own source. Keeper's three adapters
-            # that read this form are character-identical, so one stands
-            # for all three.
-            bw_fp = key[1:9]                       # BlueWallet, line 236
+            bw_fp = key[1:9]
             bw_path = "m/" + key[10:key.index("]")].replace("h", "'")
             bw_key = key[key.index("]") + 1:]
-            keeper_key = key[key.index("]") + 1:]  # Keeper seedsigner/index.ts
+            keeper_key = key[key.index("]") + 1:]
             keeper_fp = key[1:9]
             r.record(f"{kind}: BlueWallet 7.2.0's parser recovers it",
                      bw_fp == core_fp.lower()
@@ -195,7 +180,7 @@ def main():
         # rule 8 wants the counterpart's decoder. test_keyscan.py drives the
         # stopping rules with stand-ins; this drives the bytes.
         sys.path.insert(0, str(harness.REPO / "coresigner"))
-        import main as coresigner_main  # noqa: E402
+        import main as coresigner_main
         priv = [d["desc"] for d in
                 net.rpc.call("listdescriptors", True,
                              wallet=net.wallet)["descriptors"]
@@ -310,9 +295,6 @@ def main():
                 r.record(f"{kind} {xfp}: the {panel_name} screen of a "
                          "descriptor measured awkward",
                          read >= MIN_MASKS, f"{read} of 8 masks readable")
-        # One awkward key is ordinary; all of them dropping together is a
-        # regression in the renderer, and a per-render floor of 3 would
-        # not notice it.
         mean = sum(totals) / len(totals)
         r.record("the awkward corpus still averages near eight masks",
                  mean >= 6.5, f"mean {mean:.2f} of 8 over {len(totals)} renders")

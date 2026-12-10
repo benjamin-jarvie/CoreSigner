@@ -39,14 +39,12 @@ XPRV = ("tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvp"
 FLAGS = ["-regtest", "-dbcache=4", "-maxmempool=5", "-rpcthreads=1",
          "-networkactive=0", "-listen=0", "-server=1",
          "-fallbackfee=0.0001", "-debuglogfile=0"]
-# Module-level so a test can stand a directory in for the board's.
 PROC = Path("/proc")
 # Not /tmp, which is tmpfs on Trixie: a datadir there puts a preallocated
 # 16MB blk00000.dat in the very RAM the gate measures, and the device's
 # own datadir already holds one (2026-11-06 diagnosis: 18MB of Shmem).
 # provision.sh works on disk in /var/tmp for the same reason.
 DATADIR_ROOT = Path("/var/tmp")
-# Where gates before this one made their datadirs.
 TMP = Path("/tmp")
 DATADIR_PREFIX = "coresigner-m0-"
 RAM_FILESYSTEMS = {"tmpfs", "ramfs"}
@@ -55,7 +53,7 @@ RAM_FILESYSTEMS = {"tmpfs", "ramfs"}
 def vm_hwm_mb(pid):
     """Peak RSS in MB. pid may be "self" for this process."""
     status = Path(f"/proc/{pid}/status")
-    if not status.exists():  # dev machine (macOS): current RSS via ps instead
+    if not status.exists():
         import os
         real = os.getpid() if pid == "self" else pid
         out = subprocess.run(["ps", "-o", "rss=", "-p", str(real)],

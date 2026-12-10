@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 sys.path.insert(0, str(ROOT / "tests"))
-import signer  # noqa: E402
-import main as coresigner_main  # noqa: E402
+import signer
+import main as coresigner_main
 
 XPRV_A = "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd"
 
@@ -44,16 +44,11 @@ def start_node(prefix):
 
 def main():
     daemon, rpc, datadir = start_node("export-")
-    other, orpc, odir = start_node("laptop-")   # "a laptop running Core"
+    other, orpc, odir = start_node("laptop-")
     work = Path(tempfile.mkdtemp(prefix="export-work-"))
     try:
         name = signer.open_session_xprv(rpc, XPRV_A)
 
-        # 1. Every policy a key HAS can be exported, and a key does not
-        #    always have four. Core's own createwallet makes all four;
-        #    build_descriptors makes BIP84 and BIP86, so a key that
-        #    arrived by scan or by typing has two. The panel offers what
-        #    the key presents (map ticket T0); the asymmetry itself is D6.
         gen_name = signer.generate_wallet(rpc)
         if signer.available_kinds(rpc, gen_name) == signer.EXPORT_ORDER:
             ok("a key Core generated presents all four script policies")
@@ -84,14 +79,6 @@ def main():
                "policies and derives the same addresses")
         signer.close_key(rpc, back)
 
-        # 1b. Check an address must accept every address Core Signer can hand
-        #     out. _classify_qr decides that on shape alone, and its only
-        #     address case was one bech32 v0 literal, so the three other
-        #     policies were never put to it. A rejected address does not
-        #     say "wrong policy", it silently counts the code as stray and
-        #     keeps scanning, which reads as a dead camera.
-        #     (Devil's advocate on A5, 2026-09-06. Rule 1: Core's own
-        #     addresses, not shapes typed from memory.)
         misread = {k: a[0] for k, a in gen_addrs.items()
                    if coresigner_main._classify_qr(a[0]) != "address"}
         if misread:
@@ -227,8 +214,6 @@ def main():
             ok("no exported descriptor carries a private key, all four kinds")
         signer.close_key(rpc, gen_name)
 
-        # 2. The descriptor Core Signer exports is Core's own string, byte for
-        #    byte, with its checksum.
         desc = signer.export_descriptor(rpc, name, "wpkh")
         core = [d["desc"] for d in
                 rpc.call("listdescriptors", wallet=name)["descriptors"]
@@ -242,9 +227,7 @@ def main():
         else:
             bad("the taproot export is not a tr() descriptor")
 
-        # 3. Addresses shown for comparison come from deriveaddresses, which
-        #    is side-effect free. getnewaddress would advance the wallet's
-        #    index every time the screen was drawn.
+        # deriveaddresses is side-effect free.
         before = rpc.call("getwalletinfo", wallet=name)["keypoolsize"]
         addrs = signer.receive_addresses(rpc, name, "wpkh", 3)
         after = rpc.call("getwalletinfo", wallet=name)["keypoolsize"]
@@ -258,8 +241,6 @@ def main():
         else:
             bad(f"the keypool moved from {before} to {after}")
 
-        # 3b. Browsing past the first block keeps deriving, and never
-        #     repeats an address. Receive branch only, by decision.
         first = signer.receive_addresses(rpc, name, "wpkh", 10, 0)
         second = signer.receive_addresses(rpc, name, "wpkh", 10, 10)
         if len(set(first + second)) == 20 and first[:3] == addrs:
@@ -301,10 +282,6 @@ def main():
         else:
             ok("the exported wallet file contains no key material")
 
-        # 4b. The watch-only file names the key it watches, so a person
-        #     with two of them on a stick can tell which is which. The
-        #     probe is a filename signer actually WROTE, not one built
-        #     from the same constant, or drift could never show.
         xfp = signer.master_fingerprint(rpc, wallet=name)
         if xfp in out.name and out.name.endswith("-watch.dat"):
             ok(f"the watch-only file names its key: {out.name}")

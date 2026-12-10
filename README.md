@@ -560,7 +560,7 @@ Core an opaque string, and the one exception is documented at the top of
 payload, which is bounded by a length cap and a charset check before any
 container code runs.
 
-**Total functional code: 3,159 lines** (7,145 with blanks/comments).
+**Total functional code: 3,159 lines** (7,063 with blanks/comments).
 **Test code: 8,937 lines**, none of which ships.
 **Vendored, not ours: 1,868 lines** in [`hw/vendor/`](hw/vendor/): the
 BC-UR animated-QR codec, which is Blockchain Commons' by way of

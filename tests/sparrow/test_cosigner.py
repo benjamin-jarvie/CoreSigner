@@ -20,7 +20,7 @@ from harness import Java, Regtest, Results
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
+import signer
 
 # Ordinary BIP48 for P2WSH, and a BLINDED path: 3 hardened levels of the
 # shape buidl's secure_secret_path builds for Flaxman's protocol. Most
@@ -35,12 +35,10 @@ PATHS = {
 def main():
     java = Java()
     r = Results()
-    with Regtest() as net:   # the default 250 blocks, so the miner can fund
+    with Regtest() as net:
         for label, path in PATHS.items():
             ours = signer.cosigner_key(net.rpc, net.wallet, path)
 
-            # M7: Coldcard's key_expr.txt shape, which Sparrow and Nunchuk
-            # both parse. Anything else is a format we invented.
             r.record(f"{label}: the record is a bare key expression",
                      ours.startswith("[") and "]" in ours
                      and not ours.endswith("/0/*")
@@ -65,22 +63,14 @@ def main():
                 # the other vendor in the quorum.
                 other_xprvs.append(signer.master_xprv(net.rpc, w))
                 signer._drop_wallet(net.rpc, w)
-            # THE COORDINATOR APPENDS THE BRANCH. A cosigner record is a
-            # key at the account level with no `/0/*` on it, which is
-            # what Coldcard writes and what M7 chose. Assembling a quorum
-            # from bare records gives an UN-RANGED descriptor, and Core
-            # refuses a range on one: "Range should not be specified for
-            # an un-ranged descriptor". So whoever builds the wallet adds
-            # the receive branch, and this line is standing in for them.
+            # Core refuses a range on an un-ranged descriptor: "Range should not be specified for an un-ranged descriptor".
             members = [f"{k}/0/*" for k in [ours] + others]
             desc = f"wsh(sortedmulti(2,{','.join(members)}))"
             info = net.rpc.call("getdescriptorinfo", desc, stdin=True)
             full = f"{desc}#{info['checksum']}"
 
-            # Core's addresses, derived from the quorum it was handed.
             core_addrs = net.rpc.call("deriveaddresses", full, [0, 2])
 
-            # Sparrow's, from the same string, through its own parser.
             out = java("SparrowDesc", "REGTEST", full, 3,
                        tags=("INFO", "OUT"))
             spar_addrs = [ln.split("\t")[1] for ln in out["OUT"]]

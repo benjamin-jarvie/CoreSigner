@@ -29,8 +29,8 @@ SPLASH = ROOT / "coresigner" / "splash.py"
 # For the state checks at the end. The IMPORT checks above run splash.py
 # in a child with a bare environment on purpose, so they are unaffected.
 sys.path.insert(0, str(ROOT / "coresigner"))
-import screens                                    # noqa: E402
-import splash                                     # noqa: E402
+import screens
+import splash
 
 fails = []
 
@@ -105,11 +105,10 @@ with tempfile.TemporaryDirectory() as tmp:
         ok(f"splash paints exactly one frame and exits 0 "
            f"({frames[0].stat().st_size} bytes)")
 
-    # And the frame is the branded one, not an empty panel.
     if frames:
         sys.path.insert(0, str(ROOT / "coresigner"))
-        import screens                          # noqa: E402
-        from PIL import Image                   # noqa: E402
+        import screens
+        from PIL import Image
         want = screens.splash(320, 240)
         got = Image.open(frames[0])
         if got.size != want.size:

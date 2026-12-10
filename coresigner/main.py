@@ -48,12 +48,6 @@ import screens
 import filechannel
 import qrchannel
 import hal
-# The QR sources moved to coresigner/qrsource.py on 2026-09-08. They are the
-# one place in Core Signer where the dev harness substitutes for hardware,
-# which is a real seam; the other groupings inside Session are not,
-# because they all reach into the same shared session state. Only the two
-# main() picks between are imported: re-exporting the base class as well
-# would make main.py look like their home, which it is not.
 from qrsource import CameraQrSource, DevQrSource
 
 
@@ -228,10 +222,6 @@ def _next_kind(kind, key, order):
     that arrived by scan has fewer than a key Core generated.
     """
     if not order:
-        # order[0] on an empty tuple is the same IndexError that ended
-        # the process in _page_addresses and _export. Its one caller is
-        # guarded now, so this is unreachable today and one line to keep
-        # unreachable tomorrow (2026-09-07).
         return kind
     if kind not in order:
         return order[0]
@@ -351,7 +341,6 @@ class Session:
         self.card_dir = Path(card_dir) if card_dir else None
         self.qr = qr_source or DevQrSource()
         self.w, self.h = display.width, display.height
-        #: Injectable so a scan's timeout can be tested without waiting.
         self.clock = time.monotonic
         #: The keys loaded in Core this session, in slot order (ticket 03),
         #: and the wallet name of the one most recently loaded or chosen.
@@ -368,8 +357,6 @@ class Session:
         if self.key not in names:
             self.key = names[-1] if names else None
         self.xfp = next((k.xfp for k in self.keys if k.name == self.key), None)
-
-    # -- flow --------------------------------------------------------------
 
     def run(self):
         # Nothing from an earlier session may reach this one. bitcoind and
@@ -518,8 +505,6 @@ class Session:
         self.buttons.read()
 
     def state_home(self):
-        # SeedSigner's four tiles (ticket 02): Scan | Key / Tools | Settings.
-        # Power off lives inside settings (Ben, 2026-09-01).
         row = col = 0
         while True:
             self._refresh_keys()
@@ -536,7 +521,7 @@ class Session:
             elif key == "r":
                 col = (col + 1) % 2
             elif key in ("a", "p"):
-                if selected == 3:          # settings
+                if selected == 3:
                     if self.state_settings():
                         return             # settings chose power off
                     continue
@@ -546,15 +531,13 @@ class Session:
                 # message and no way back (found on the board, 2026-09-04).
                 # Say what went wrong and return to home instead.
                 try:
-                    outcome = [self.state_sign,    # 0 sign
-                               self.state_keys,    # 1 keys
-                               self.state_tools,   # 2 tools
+                    outcome = [self.state_sign,
+                               self.state_keys,
+                               self.state_tools,
                                ][selected]()
                 except self.HANDLED as exc:
                     self._show_core_error(exc)
                     outcome = None
-                # Coming back from a flow always lands on the first tile,
-                # so home is in a known state however you got here.
                 row = col = 0
                 if outcome == POWER_OFF:
                     return
@@ -1359,7 +1342,6 @@ class Session:
                 return False
             if selected == 0:              # power off
                 return True
-            # about: show, then any key returns to the settings menu
             self.display.show(screens.about(self.w, self.h))
             self.buttons.read()
 

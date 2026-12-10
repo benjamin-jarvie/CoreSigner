@@ -85,8 +85,6 @@ public class SparrowQr {
                         Map.of(DecodeHintType.TRY_HARDER, Boolean.TRUE));
                 System.out.println("OUT\t" + r.getText());
             } catch (NotFoundException e) {
-                // Name the image. Dying on the first one hides how many of a
-                // set failed, which is the number that matters.
                 throw new IllegalStateException("no QR found in " + args[i], e);
             } finally {
                 // zxing readers carry state between images. Without this a

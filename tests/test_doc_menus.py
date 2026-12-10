@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import screens  # noqa: E402
+import screens
 
 fails = []
 
@@ -41,11 +41,8 @@ def bad(m):
     print("FAIL", m)
 
 
-#: Screens a person navigates to that are not rows in a list: the four
-#: home tiles, and the titles of screens reached by choosing a row.
 TILES = {"Scan", "Key", "Tools", "Settings"}
 
-#: Stand-ins a document may use where any row of a set would do.
 PLACEHOLDERS = {"<a policy>", "<a script type>"}
 
 
@@ -65,9 +62,6 @@ def known_labels():
 
 
 LABELS = known_labels()
-#: One line, and short. The first version was `([^`]*→[^`]*)` which
-#: matched between two backticks far apart in the prose and swallowed
-#: four paragraphs because an arrow happened to fall between them.
 PATH = re.compile(r"`([^`\n]{0,100}?→[^`\n]{0,100}?)`")
 
 docs = sorted(ROOT.glob("docs/*.md")) + [ROOT / "README.md"]

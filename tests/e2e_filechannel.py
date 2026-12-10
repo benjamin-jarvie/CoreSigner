@@ -16,8 +16,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coresigner"))
-import signer  # noqa: E402
-import filechannel  # noqa: E402
+import signer
+import filechannel
 
 # A-22: the pure signer has no BIP39. This is exactly the key the old
 # "abandon x11 about" mnemonic produced on regtest, so every address,

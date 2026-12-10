@@ -57,16 +57,6 @@ LAYER2 = ["coresigner/main.py", "coresigner/screens.py", "coresigner/splash.py",
           "coresigner/hal.py", "coresigner/signer.py", "coresigner/qrsource.py"]
 LAYER3 = ["coresigner/filechannel.py", "coresigner/qrchannel.py"]
 
-#: Rewrite the numbers instead of reporting them. Every commit that
-#: touches a line of code or a line of test moves four of these, and
-#: hand-editing four numbers per commit is how a suite starts getting run
-#: with one of them already known-red. tests/test_vendor_pinned.py has the
-#: same switch for the same reason.
-#:
-#: It rewrites only a number this file computes from the tree, and only
-#: when the pattern already matches, so it can correct a figure and never
-#: invent a claim. Every non-numeric check stays a check: --update cannot
-#: make the apt table, the vendored split or a broken link pass.
 UPDATE = "--update" in sys.argv
 rewrites = []
 
@@ -96,7 +86,6 @@ def pin(pattern, label, actual, fmt="{:,}"):
                      m.group(0).replace(was, now), m.group(0)))
     ok(f"{label}: {c} -> {actual} (rewritten)")
 
-# Layer totals
 for files, pat, label in [
     (LAYER1, r"transforms secret material\. ([\d,]+) lines", "layer 1 total"),
     (LAYER2, r"sees secrets, computes nothing with them\. ([\d,]+) lines", "layer 2 total"),
@@ -112,9 +101,6 @@ for files, pat, label in [
 # that drifts is the claim quietly becoming false. This test's job is to
 # keep stated claims true, not to force claims to be stated.
 
-# Total functional
-# The raw total was unpinned until 2026-09-02 and had drifted by 95 lines
-# while the functional total stayed exact (TESTING.md rule 4).
 raw = sum(len((ROOT / f).read_text().splitlines())
           for f in LAYER1 + LAYER2 + LAYER3)
 pin(r"\(([\d,]+) with blanks/comments\)", "raw total", raw)
@@ -123,22 +109,14 @@ total = sum(code_lines(ROOT / f) for f in LAYER1 + LAYER2 + LAYER3)
 pin(r"\*\*Total functional code: ([\d,]+) lines\*\*", "total functional",
     total)
 
-# Test lines
 tests = sorted((ROOT / "tests").glob("*.py"))
 tl = sum(code_lines(f) for f in tests)
 pin(r"\*\*Test code: ([\d,]+) lines", "test code", tl)
 
-# Vendored lines (total incl. comments, as the README states them)
 vend = sum(len(f.read_text().splitlines())
            for f in (ROOT / "hw" / "vendor").rglob("*.py"))
 pin(r"Vendored, not ours: ([\d,]+) lines", "vendored", vend)
 
-# The same four figures again, in the audit paragraph at the top of "What
-# you are trusting". 2026-10-16: that paragraph is new, and the sentence
-# beside it had said 2,407 lines since before the multisig work. It was
-# 712 lines stale, and nothing failed, because the only pinned totals
-# were the ones further down the page. A number a reader uses to decide
-# how much code to read is the last one that should be allowed to drift.
 pin(r"What an auditor reads: ([\d,]+) lines, in one directory",
     "auditor's total", total)
 pin(r"and Core Signer's ([\d,]+) lines do not", "lines-not-read", total)
@@ -146,10 +124,6 @@ pin(r"holds ([\d,]+) lines that are not ours either", "vendored, again",
     vend)
 pin(r"holds ([\d,]+) lines that never ship", "test code, again", tl)
 
-# Every shipped file must be NAMED on the page, not just counted in it.
-# hal.py and splash.py were in LAYER2's total and in no list a reader
-# could see, so the page described six files as four and an auditor
-# reading only the README would have missed 124 lines that ship.
 shipped_files = sorted((ROOT / "coresigner").glob("*.py"))
 unnamed = [f.name for f in shipped_files if f.name not in README]
 if unnamed:
@@ -308,7 +282,6 @@ else:
         ok(f"the README's pip row accounts for all {len(reqs)} pins in "
            "requirements.txt")
 
-# Every file the README links must exist
 broken = [link for link in set(re.findall(r"\]\((?!http)([^)#]+)\)", README))
           if not (ROOT / link).exists()]
 for link in broken:
@@ -316,34 +289,13 @@ for link in broken:
 if not broken:
     ok("every relative README link resolves")
 
-# Prose figures the README asserts about the test campaign.
-# Count the session markers themselves. The old rule matched only
-# `print("ok   X:` with a single-letter label, so it silently ignored
-# sessions named D3, H3/H4, R3 or T2 and undercounted by a third.
-# Across EVERY suite that holds sessions, not one named file. The marker
-# was made drift-proof and the search was not: e2e_keys.py was added with
-# eleven more sessions and this counter never saw one of them, so the
-# README said 9 while the tree held 20 (audit A6, 2026-09-06). That is
-# the same defect as the label pattern, one level up.
 sess = sum(len(re.findall(r"^\s*# ---- Session ", p.read_text(), re.M))
            for p in sorted((ROOT / "tests").glob("*.py")))
 pin(r"([\d]+) scripted device sessions", "device sessions", sess)
-# The attacks, counted from the one marker that cannot drift: their own
-# def line. The previous pattern looked for "# 1." or "ATTACK" headings
-# that no longer exist, matched exactly one thing, and reported the
-# mismatch as "informational", so it could never fail. A metric nobody
-# can fail is decoration (TESTING.md rule 4).
 adv = (ROOT / "tests" / "test_adversarial.py").read_text()
 n_attacks = len(re.findall(r"^def attack_", adv, re.M))
 pin(r"([\d]+) adversarial attack scenarios", "adversarial attacks",
     n_attacks)
-# The warning at the top of the README is the first thing anybody reads,
-# and it counts gates. A count in prose goes stale the moment a gate
-# passes, and this one goes stale in the flattering direction: nobody
-# edits a warning down to be more alarming (2026-09-08).
-#
-# The gate table is the source. A row is measured when its last column
-# does not begin "no".
 gates = re.findall(r"^\| (M\d) \|[^|]+\|([^|]*)\|\s*$", README, re.M)
 if len(gates) < 3:
     bad(f"the gate table no longer parses; found {len(gates)} rows, so the "
@@ -373,8 +325,8 @@ else:
 # same way), so the facts under the new argument are pinned rather than
 # trusted (2026-09-09).
 sys.path.insert(0, str(ROOT / "coresigner"))
-import screens                                          # noqa: E402
-import signer as _signer                                # noqa: E402
+import screens
+import signer as _signer
 
 # 1. the four purposes the page lists are the four the code rebuilds
 listed = {int(m) for m in re.findall(r"`m/(\d+)'/0'/0'`", README)}
@@ -426,7 +378,7 @@ if c is not None:
 # but it has to SAY so within three lines, in one of the words below. An
 # entry that quietly names a deleted module reads as current, which is
 # how the shim looked alive for two days after A-22 removed it.
-import ast                                            # noqa: E402
+import ast
 
 # ISSUES.md joined this list on 2026-09-07: it named a path into a map
 # that had just been archived, and nothing noticed.
@@ -467,16 +419,6 @@ for doc in DOCS + ["PLAN.md"]:
         window = " ".join(lines[n - 1:n + 2]).lower()
         if doc == "PLAN.md" and any(w in window for w in EXCUSED):
             continue
-        # A line that names SeedSigner is citing THEIR source, not ours.
-        # Core Signer vendors their drivers and steals their ideas, and a
-        # reader has to be able to tell which tree a path lives in.
-        #
-        # 2026-10-16: the same rule for Bitcoin Core's own tree. The
-        # README now cites `doc/JSON-RPC-interface.md` on bitcoin/bitcoin
-        # for the rule that Core's other programs have to be trusted, and
-        # that path is real in Core and absent here. The exemption needs
-        # the line to carry the repository name, so a bare path still
-        # fails and a cited one does not.
         external = ("SeedSigner" in line or "seedsigner" in line
                     or "bitcoin/bitcoin" in line)
         for m in FILE.finditer(line):
@@ -487,7 +429,7 @@ for doc in DOCS + ["PLAN.md"]:
                     not any(ROOT.rglob(named.split("/")[-1])):
                 ghost_paths.append(f"{doc}:{n} {named}")
         if doc == "PLAN.md":
-            continue                     # a log may name what it removed
+            continue
         for m in SYM.finditer(line):
             mod, _, attr = m.group(1).rpartition(".")
             if mod in SHIPPED and attr not in defined:
@@ -500,11 +442,6 @@ if ghost_paths:
         + "; ".join(ghost_paths))
 else:
     ok("every file the documents name exists")
-# The same rule for paths named in CODE. Three of the six dead paths
-# found on 2026-09-07 were in comments and docstrings, not in documents:
-# m0/m0_gate.py, image/harden.sh and image/leak-check.sh all pointed at a
-# map that had been archived. A comment that names a file is a promise
-# about the tree exactly like a document's is.
 CODE = [f for f in sorted(ROOT.rglob("*.py")) + sorted(ROOT.rglob("*.sh"))
         if not any(part in {".git", "vendor", ".build", "tmp"}
                    for part in f.relative_to(ROOT).parts)]
@@ -540,13 +477,8 @@ if ghost_syms:
 else:
     ok("every module.symbol the documents name exists")
 
-# The icon count, in the three places it is written. It was six in the
-# README, seven in the README's own supply-chain table two dozen lines
-# later, and seven in the font's NOTICE. The sign tile changed from a QR
-# to a signature on 2026-09-05 and one of the three was not updated
-# (audit A8, 2026-09-06).
 sys.path.insert(0, str(ROOT / "coresigner"))
-import screens                                        # noqa: E402
+import screens
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
          "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 real_icons = len(screens.ICON)
@@ -571,9 +503,6 @@ else:
     ok(f"all {len(said)} statements of the icon count say {real_icons}")
 
 if rewrites:
-    # Written once, at the end, and only if every OTHER check passed.
-    # A --update run that also broke the apt table or a link should not
-    # quietly hand back a README that now reads as correct.
     if fails:
         print("\n--update made no change: the run has failures that "
               "rewriting a number cannot fix.")

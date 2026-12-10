@@ -25,7 +25,7 @@ import screens                                         # noqa: E402
 import signer                                          # noqa: E402
 
 W, H = 320, 240
-SCALE = 4                       # 1280x960
+SCALE = 4
 # Narration engine. `say` is macOS's own: free, offline, instant, and
 # audibly synthetic. `piper` is a local neural model, still free and still
 # offline, and much easier to listen to for three minutes. Set VOICE to a
@@ -104,10 +104,6 @@ def build(video, scenes):
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "default=nw=1:nk=1", str(final)],
         capture_output=True, text=True).stdout.strip()
-    # A GIF too, because GitHub only auto-plays videos it hosts itself:
-    # an .mp4 committed to a repo renders as a link nobody clicks. Every
-    # scene is a still, so 2fps compresses to a couple of hundred KB and
-    # the page shows the flow without anyone downloading anything.
     gif = OUT / f"{video}.gif"
     pal = OUT / "_pal.png"
     vf = "fps=2,scale=640:-1:flags=lanczos"

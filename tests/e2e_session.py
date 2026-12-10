@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
-import qrchannel  # noqa: E402
+import signer
+import qrchannel
 
 # A-22: the pure signer has no BIP39. This is exactly the key the old
 # "abandon x11 about" mnemonic produced on regtest, so every address,
@@ -54,7 +54,6 @@ def main():
             except RuntimeError:
                 time.sleep(0.5)
 
-        # Coordinator: watch wallet from Core Signer's xpubs, funded
         signer.open_session_xprv(rpc, XPRV)
         pubs = signer.public_descriptors(rpc)
         signer.close_session(rpc)
@@ -191,16 +190,12 @@ def main():
                        work / "framesD3", stick=stickd3, qr_key=key_sq4)
         assert r.returncode == 0, f"D3 failed:\n{r.stderr}"
         assert (stickd3 / "many-signed.psbt").exists(), "D3: nav-sign missing"
-        # wraparound: u from page0 lands on page2 ((0-1)%3), u again on 1
         stickd4 = work / "stickD4"; stickd4.mkdir()
         many4 = rpc.call("walletcreatefundedpsbt", [],
                          [{a: v} for a, v in dests.items()],
                          0, {"fee_rate": 10}, True, wallet="watch")["psbt"]
         (stickd4 / "many.psbt").write_bytes(base64.b64decode(many4))
         key_sq5 = work / "key5.txt"; key_sq5.write_text(XPRV)
-        # UP twice from the first page is the wraparound: it lands on the
-        # last page and then the one before it. The sweep that follows
-        # sees the rest, because paging wraps either way.
         info4n = signer.describe_psbt(rpc, many4)
         outs4n = [(o["address"], o["amount_btc"]) for o in info4n["outputs"]]
         nav4 = "uu" + "d" * (scr.review_pages(outs4n) - 1) + "a"
@@ -265,20 +260,12 @@ def main():
         part.write_text(allframes[0])
         emptystick = work / "stickI"; emptystick.mkdir()
         key_sqi = work / "key_i.txt"; key_sqi.write_text(XPRV)
-        # state_load now opens on a channel menu (Ben, 2026-09-04), and this
-        # session supplies BOTH channels, so the menu appears and has to be
-        # answered before the scan loop is reached at all. Without the extra
-        # "a" the abort key lands on the menu and this stops testing what its
-        # name says. B goes back one page to the menu, C aborts to home
-        # (hw/HARDWARE.md), so the two need different tails.
         for abkey, tail in (("b", "c" + "draa"), ("c", "draa")):
             r = run_device(datadir,
                            "ra" + "da" + "a" + "bb" + "a" + "a" + abkey + tail,
                            work / ("framesI" + abkey),
                            stick=emptystick, qr_key=key_sqi, qr_psbt=part)
             assert r.returncode == 0, f"I({abkey}) failed:\n{r.stderr}"
-            # In dev there is no camera frame, so screens.scanning falls back
-            # to the wait frame with the scan's own message.
             assert _has(work / ("framesI" + abkey),
                         _render(scr.busy, "hold the QR in view")), \
                 f"I({abkey}): the scan screen was never shown"
@@ -407,12 +394,6 @@ def main():
             mode, cur, out = 0, 0, []
 
             def route(cells, start, target):
-                # The ROUTE is searched, never written down. The MOVES
-                # are _cell_move's, because what one press does is the
-                # device's behaviour and not the grid's shape; a copy
-                # here walked routes the device would not walk once the
-                # wrap changed (2026-09-18). test_ui_cost pins what
-                # _cell_move itself has to do.
                 seen, queue = {start: ""}, [start]
                 while queue:
                     at = queue.pop(0)
@@ -429,12 +410,6 @@ def main():
                 target_mode = next(m for m, (_l, run) in enumerate(runs)
                                    if ch in run)
                 while mode != target_mode:
-                    # _same_cell, like _cell_move below. Where the
-                    # cursor lands after a toggle cannot be re-derived
-                    # from the screen's shape, because it is not about
-                    # shape: it is main's rule, and a copy of it here
-                    # walked the grid from a cell the device had
-                    # already left when the rule changed (2026-09-18).
                     here = _scr.mode_cells(runs[mode][1])
                     mode = (mode + 1) % len(runs)
                     cur = _main._same_cell(
@@ -475,13 +450,6 @@ def main():
             "T: typed xprv did not open a key that could sign"
         print("ok   T: a real xprv typed on the grid opens the key and signs")
 
-        # The typed-descriptor checks and session T2 lived here. Type
-        # descriptor left the Keys screen on 2026-09-05: a descriptor
-        # lives as a printed QR, not as words on steel, so Scan a key
-        # covers it, and nobody types 111 characters on a five-way pad to
-        # avoid holding up a card. The path is gone, so the session that
-        # proved it is gone too, rather than testing nothing.
-
 
         # ---- Session G: exact-Core generation from the Keys screen (A-19) --
         # New key generates and stops. No tradeoff screen, and no backup
@@ -494,7 +462,7 @@ def main():
         fg = work / "framesG"
         xprv_pages = 3
         r = run_device(datadir,
-                       "ra" + "a"                 # Keys, New key (first row)
+                       "ra" + "a"
                        # BY LABEL. This was "dda", which was right only
                        # while Backup was the third row; it moved to the
                        # top on 2026-09-11 so a fresh key opens on it.

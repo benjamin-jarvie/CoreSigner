@@ -25,8 +25,8 @@ import harness
 from harness import Java, Regtest, Results
 
 sys.path.insert(0, str(harness.REPO / "hw" / "vendor"))
-import qrchannel  # noqa: E402
-import screens     # noqa: E402
+import qrchannel
+import screens
 
 PANEL = (320, 240)   # SeedSigner+ hat, the primary control surface (PLAN A-15c)
 

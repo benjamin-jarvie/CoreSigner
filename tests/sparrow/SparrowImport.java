@@ -33,10 +33,6 @@ public class SparrowImport {
                 .newInstance();
 
         if (args[3].equals("-")) {
-            // What Sparrow's own UI knows about this importer: whether a
-            // QR can feed it, and the words it puts in front of the user.
-            // Core Signer has to name the menu entry, so it has to read the
-            // menu rather than guess at it.
             Object scan = importer.getClass()
                     .getMethod("isKeystoreImportScannable").invoke(importer);
             Object file = importer.getClass()

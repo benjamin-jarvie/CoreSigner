@@ -30,7 +30,6 @@ class FakeGPIO:
     def __init__(self):
         self.state = {}
         self.reads = 0
-        #: pins to release after N reads, so a held press can be simulated
         self.release_after = None
 
     def setmode(self, *a): pass
@@ -72,7 +71,7 @@ def check_centre_is_select():
     for n, line in enumerate(src.splitlines(), 1):
         has_p, has_a = '"p"' in line, '"a"' in line
         if has_p == has_a:
-            continue                      # both, or neither
+            continue
         offenders.append((n, line.strip()[:64]))
     if offenders:
         for n, line in offenders:
@@ -102,7 +101,6 @@ def main():
         b._gpio = s
         return b.pressed()
 
-    # 1. Each control on its own reports itself.
     wanted = {"u": "u", "d": "d", "l": "l", "r": "r", "press": "p",
               "a": "a", "b": "b", "c": "c"}
     wrong = {n: press([n]) for n in wanted if press([n]) != wanted[n]}
@@ -136,7 +134,7 @@ def main():
     #    open, so a direction still held does not fire again immediately.
     s = FakeGPIO()
     s.state = {PINS["press"]: LOW, PINS["u"]: LOW}
-    s.release_after = 6          # both open after a few reads
+    s.release_after = 6
     sys.modules["RPi.GPIO"] = s
     sys.modules["RPi"].GPIO = s
     b = hal.DeviceButtons()
@@ -158,7 +156,7 @@ def main():
     sys.modules["RPi"].GPIO = jam
     b = hal.DeviceButtons()
     b._gpio = jam
-    b.STUCK_AFTER = 0.05             # do not make the suite wait 3 seconds
+    b.STUCK_AFTER = 0.05
 
     t0 = time.monotonic()
     first = b.pressed()
@@ -189,7 +187,7 @@ def main():
         jam.state = {PINS["u"]: LOW}
         fired.append(flapper.pressed())
         jam.state = {}
-        flapper.pressed()             # the read that notices it went high
+        flapper.pressed()
     if any(f is not None for f in fired):
         bad(f"an intermittent contact fired phantom presses: {fired}")
     else:
@@ -225,10 +223,8 @@ def main():
 
     # A pin that recovers is admitted again.
     jam.state = {}
-    b.pressed()                       # the read that notices it went high
+    b.pressed()
     jam.state = {PINS["u"]: LOW}
-    # The fake counts reads cumulatively, so its counter has to go back to
-    # zero or release_after is already past and every read returns HIGH.
     jam.reads = 0
     jam.release_after = 12
     if b.pressed() != "u":

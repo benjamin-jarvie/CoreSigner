@@ -10,9 +10,9 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import qrchannel  # noqa: E402
-import screens     # noqa: E402
-from replay_source import (ReplaySource, ImageReplaySource, scan_psbt,  # noqa: E402
+import qrchannel
+import screens
+from replay_source import (ReplaySource, ImageReplaySource, scan_psbt,
                            OVERSIZE, out_of_order, with_foreign, with_garbage)
 
 R = []
@@ -58,7 +58,6 @@ def main():
     fb = qrchannel.psbt_to_frames(PSBT_B)
     print(f"PSBT A -> {len(fa)} frames, PSBT B -> {len(fb)} frames\n")
 
-    # --- the happy path ---
     got = scan_psbt(ReplaySource(fa))
     check("clean scan completes", got == PSBT_A, f"{len(fa)} frames")
 
@@ -68,7 +67,6 @@ def main():
     got = scan_psbt(ReplaySource(out_of_order(fa)))
     check("out of order completes", got == PSBT_A)
 
-    # --- ticket 05: bad frames are skipped, never fatal ---
     log, on_event = events()
     got = scan_psbt(ReplaySource(with_garbage(fa)), on_event=on_event)
     skips = [d for k, d in log if k == "skipped"]
@@ -86,7 +84,6 @@ def main():
           got == PSBT_A and sum(1 for k, _ in log if k == "skipped") == 1,
           "MAX_FRAME_CHARS refuses, scan survives")
 
-    # --- ticket 05: no-progress timeout ---
     clock = Clock()
     try:
         scan_psbt(Ticking(fa[:2], clock, tick=1.0, idle_after=40),
@@ -107,7 +104,6 @@ def main():
     check("second PSBT restarts the scan", got == PSBT_B and len(restarts) == 1,
           "switched after 3 frames of A, got B")
 
-    # --- ticket 05: abort ---
     box = {"n": 0}
     def pressed():
         box["n"] += 1
@@ -118,7 +114,6 @@ def main():
     except qrchannel.ScanAborted:
         check("button aborts the scan", True, "raised after 3 frames")
 
-    # --- ticket 03: the density advisory ---
     log, on_event = events()
     long_frames = ["ur:crypto-psbt/1-2/" + "a" * 500] + fa
     scan_psbt(ReplaySource(long_frames), on_event=on_event)
@@ -132,7 +127,6 @@ def main():
           not any(k == "advisory" for k, _ in log),
           f"Core Signer's own frames are {max(len(f) for f in fa)} chars")
 
-    # --- the real decode path, images through pyzbar ---
     tmp = Path(tempfile.mkdtemp(prefix="scanloop-"))
     paths = []
     for i, img in enumerate(qrchannel.frames_to_images(fa, panel=(320, 240))):
@@ -144,10 +138,6 @@ def main():
     check("real PNGs through pyzbar complete", got == PSBT_A,
           f"{len(paths)} images, {src.undecodable} undecodable")
 
-    # --- the production source class, not just the replay double -----------
-    # ImageQrSource is what CameraQrSource inherits; only images() needs the
-    # board. Drive the real class over the same PNGs, including the None it
-    # must emit for a tick with nothing in view.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "coresigner"))
     from qrsource import ImageQrSource, CameraQrSource
     from PIL import Image
@@ -157,11 +147,11 @@ def main():
             self.paths, self.blanks = paths, blanks
 
         def images(self):
-            yield Image.new("L", (64, 64), 255)      # a blank view, no code
+            yield Image.new("L", (64, 64), 255)
             for p in self.paths:
                 yield Image.open(str(p))
             for _ in range(self.blanks):
-                yield None                            # ticks with nothing seen
+                yield None
 
     got = scan_psbt(FileImages(paths))
     check("ImageQrSource drives a real scan", got == PSBT_A,
@@ -176,17 +166,12 @@ def main():
           list(CameraQrSource().scan_psbt_frames()) == [],
           "yields nothing until capture lands, as before M1")
 
-    # Ticket 09 replaced scan_key with the strings() contract: a source
-    # yields decoded text and the caller owns every stopping rule. On a
-    # machine with no camera the stream is empty and the reason is parked
-    # on the source, which is what lets the caller say why at once (I-8).
     src = CameraQrSource()
     check("CameraQrSource.strings() yields nothing without a camera",
           list(src.strings()) == [], "empty stream")
     check("and says why, for the caller to show",
           bool(src.unavailable), str(src.unavailable)[:60])
 
-    # --- ticket 09: an unreadable frame must not strand a transfer ---------
     fountain = qrchannel.psbt_to_frames(PSBT_A)
     seq_len = int(fountain[0].split("/")[1].split("-")[1])
     check("output carries fountain parts past the pure cycle",

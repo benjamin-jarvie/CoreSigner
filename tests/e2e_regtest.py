@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coresigner"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shim"))
-import signer  # noqa: E402
+import signer
 
 # A-22: the pure signer has no BIP39. This is exactly the key the old
 # "abandon x11 about" mnemonic produced on regtest, so every address,
@@ -84,7 +84,6 @@ def main():
         print("ok   Core takes descriptors and has no way in for seed "
               "words, which is why Core Signer has no BIP39")
 
-        # 2. Coordinator: watch-only wallet from public descriptors
         rpc.call("createwallet", WATCH, True, True, "", False, True)
         imports = [{"desc": d, "active": True, "timestamp": "now",
                     "range": [0, 200],
@@ -94,7 +93,6 @@ def main():
         assert all(r["success"] for r in res)
         print("ok   watch-only coordinator wallet built from xpubs")
 
-        # 3. Fund the watch wallet
         addr = rpc.call("getnewaddress", wallet=WATCH)
         rpc.call("generatetoaddress", 101, addr)
         balance = rpc.call("getbalance", wallet=WATCH)
@@ -151,9 +149,6 @@ def main():
         signer.open_session_descriptors(rpc, [raw84, raw84c])
         pubs_desc = signer.public_descriptors(rpc)
         signer.close_session(rpc)
-        # startswith, not `in`: "wpkh" is a substring of "sh(wpkh(" too,
-        # so this matched four descriptors the moment nested segwit was
-        # added and reported a different wallet (2026-09-05).
         native = [d for d in pubs if d.startswith("wpkh(")]
         assert native == pubs_desc, \
             f"descriptor mode derived a different wallet: {len(native)} " \

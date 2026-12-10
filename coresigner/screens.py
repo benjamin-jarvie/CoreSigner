@@ -29,11 +29,6 @@ GREY = "#B8B2A6"
 #: colour every four characters. It has to stay well clear of GREY, which
 #: on this device means "not this one" and would read as a dead group.
 CREAM_DIM = "#D8D1C0"
-# The one gold. Ben set it to #FBDC7B on 2026-09-05: "which will be the
-# universal color where we currently have gold". It was #C8912F, which
-# read as brown beside the cream on a lit panel. Every gold on the device
-# comes from here, and tests/test_screen_fit.py reads this constant rather
-# than a copy of the hex, so changing it changes everything at once.
 OCHRE = "#FBDC7B"
 
 
@@ -92,10 +87,7 @@ ICON = {"load": "\uf019", "key": "\uf084", "tools": "\uf7d9",
         "signature": "\uf5b7"}
 
 
-#: Everything rounded is drawn this many times larger and scaled back
-#: down. A radius drawn straight at panel size aliases into stair-steps,
-#: which is what Ben saw on the export card's corners (2026-09-05). It is
-#: the same trick _status_circle already used for its ring.
+#: Pillow's ImageDraw draws shapes with no antialiasing.
 SS = 4
 
 
@@ -230,14 +222,9 @@ def _fit_block(d, lines, xs, size, fill, anchor, maxw, mono=False):
     font = _face(size, mono)
     for text, xy in zip(lines, xs, strict=True):
         if not text:
-            # A blank line is a SPACER. Painting it drops a zero-width
-            # mark at that point, which the collision check reads as a
-            # string sitting on whatever else is drawn there: the
-            # corrections screen paints its fingerprint into exactly
-            # such a gap (test_screen_fit, 2026-09-24).
             continue
         if _width(d, text, size, anchor, xy, mono) > maxw:
-            _fit(d, xy, text, size, fill, anchor, maxw, mono=mono)  # floor
+            _fit(d, xy, text, size, fill, anchor, maxw, mono=mono)
         else:
             d.text(xy, text, font=font, fill=fill, anchor=anchor)
     return size
@@ -322,12 +309,10 @@ def _status_circle(img, d, w, h, label, colour):
     _fit(d, (cx, cy), label, int(h * 0.075), colour, "mm", int(r * 1.6))
 
 
-# Menu geometry, defined here because _frame centres the title in the
-# space above the first row and every list screen lays out from it.
-MENU_TOP = 0.16          # top edge of the first row's box, on every menu
-MENU_BOTTOM = 0.95       # bottom edge the last row may not pass
-MENU_PITCH = 0.135       # one row's height, fixed, so two rows sit together
-MENU_ROWS = 6            # rows on screen at once; a longer list scrolls
+MENU_TOP = 0.16
+MENU_BOTTOM = 0.95
+MENU_PITCH = 0.135
+MENU_ROWS = 6
 
 
 def _frame(w, h, title=None):
@@ -365,9 +350,6 @@ def _frame(w, h, title=None):
 #: 12px on either; a taller panel would want this scaled with the size.
 TILE_TRACKING = 1.25
 
-#: The four home tiles, as (name, icon). The names are identifiers, so
-#: they stay lower case here and the screen upper-cases them when it
-#: draws; tests/e2e_keys.py's home_press() looks a tile up by this name.
 HOME_TILES = [("sign", "signature"), ("keys", "key"),
               ("tools", "tools"), ("settings", "gear")]
 
@@ -391,32 +373,20 @@ def home(w, h, selected=0, xfp=None):
              OCHRE, "mm", int(w * 0.9), mono=True)
         my = int(h * 0.125)
     bw = (w - 2 * mx - gap) // 2
-    # Bottom margin stays at the original 0.09 so the tiles keep their
-    # footing; only the top grows to make room for the fingerprint.
     bh = (h - my - int(h * 0.09) - gap) // 2
     for i, (label, icon) in enumerate(HOME_TILES):
         r, c = divmod(i, 2)
         x = mx + c * (bw + gap)
         y = my + r * (bh + gap)
         active = i == selected
-        # The active tile is a gold block with black on it; the others are
-        # gold on the ground (Ben, 2026-09-05). Selection reads at a
-        # glance from across a desk, which an outline does not.
         if active:
             _round_rect(img, [x, y, x + bw, y + bh], TILE_RADIUS, fill=OCHRE)
         else:
             d.rounded_rectangle([x, y, x + bw, y + bh], radius=TILE_RADIUS,
                                 outline="#3A352E")
-        # The SYMBOL is gold when the tile is not chosen; the WORD is the
-        # same light cream as body text everywhere else, so the icon leads
-        # the eye and the label reads as a label (Ben, 2026-09-06). The
-        # chosen tile inverts wholesale: gold block, both in ink.
         mark = INK if active else OCHRE
         word = INK if active else CREAM
         _icon(d, x + bw // 2, y + int(bh * 0.36), int(bh * 0.44), icon, mark)
-        # Upper case, like the fingerprint above them and every other
-        # title on the device (Ben, 2026-09-06). Drawn through _fit so a
-        # longer word than "SETTINGS" can never run out of its tile.
         _fit(d, (x + bw // 2, y + int(bh * 0.80)), label.upper(),
              int(h * 0.05), word, "mm", int(bw * 0.88), bold=True,
              tracking=TILE_TRACKING)
@@ -764,8 +734,6 @@ def scanning(w, h, frame, message, progress=0.0):
     _fit(d, (w // 2, h - bar // 2), message, int(h * 0.05), CREAM, "mm",
          int(w * 0.94))
     if progress > 0:
-        # PsbtScan.progress is the UR decoder's own estimate, 0 to 1. A bar
-        # the operator can act on: it says keep going, this is working.
         pct = max(0.0, min(progress, 1.0))
         d.rectangle([int(w * 0.05), 2, int(w * 0.95), int(h * 0.035)],
                     outline=GREY)
@@ -775,14 +743,6 @@ def scanning(w, h, frame, message, progress=0.0):
         _fit(d, (w // 2, int(h * 0.075)), f"{pct * 100:.0f}%",
              int(h * 0.042), OCHRE, "mm", int(w * 0.5))
     return img
-
-
-# Every list screen puts the top of its first row here, whatever it holds
-# (Ben, 2026-09-05, from the board). The divider under the title sits at
-# 0.11, and the old geometry put a four-row selection box at 0.063, so the
-# highlight drew straight through the title and the line under it. Two
-# menus had their own geometry as well and started at 0.34 and 0.36, so
-# every menu began at a different height.
 
 
 def scrollbar(d, w, top, track_h, position, total, visible=1):
@@ -799,13 +759,8 @@ def scrollbar(d, w, top, track_h, position, total, visible=1):
     list is a lie told in pixels.
     """
     d.rectangle([w - 4, top, w - 3, top + track_h], fill="#3A352E")
-    # `not total` and not `total is None`: 0 divides by zero two lines
-    # below, and a list of no items has no position to show anyway. No
-    # caller passes 0 today, and this is a shared drawing helper, so the
-    # question is what it does when one eventually does.
     if not total:
         bar_h = max(int(track_h * 0.18), 6)
-        # Asymptotic: fills the top nine tenths of the track and stops.
         span = track_h - bar_h
         bar_y = top + int(span * (1 - 1 / (1 + position / 12)) * 0.9)
     else:
@@ -827,12 +782,9 @@ def _menu(w, h, title, rows, selected, icons=None):
     """
     img, d = _frame(w, h, title)
     n = max(len(rows), 1)
-    # The rows ON SCREEN set the pitch, not the length of the whole list.
-    # Using n crammed a 34-row report into the top 70 pixels.
     pitch = min(MENU_PITCH, (MENU_BOTTOM - MENU_TOP) / min(n, MENU_ROWS))
     first_top = int(h * MENU_TOP)
     box_h = int(pitch * 0.82 * h)
-    # The window follows the cursor and never moves further than it must.
     start = 0
     if n > MENU_ROWS:
         start = max(0, min(selected - MENU_ROWS + 2, n - MENU_ROWS))
@@ -1144,16 +1096,8 @@ def tools_menu(w, h, selected=0):
                  selected)
 
 
-# Core's four policies in the words their wallets use. "Legacy" and
-# "Nested segwit" are what Sparrow, BlueWallet and Core's own GUI call
-# them, so the panel uses them too rather than saying pkh and sh(wpkh).
 SCRIPT_LABELS = {"wpkh": "Native segwit", "tr": "Taproot",
                  "sh": "Nested segwit", "pkh": "Legacy",
-                 # Not a policy this key HAS, so `script_menu` never
-                 # draws it: `available_kinds` returns the four above and
-                 # the cosigner row is appended separately. It is here so
-                 # the export QR can label itself with the same line the
-                 # single-sig one uses.
                  MULTISIG_KIND: "Cosigner"}
 
 
@@ -1289,11 +1233,9 @@ CORRECTIONS_SHOWN = 4
 #: size, but a lens is not a decoder.
 QR_MAX_PX = 190
 
-#: The card's corner radius and the width of the gold stroke around it.
 CARD_RADIUS = 8
 STROKE = 2
 
-#: The home tiles' corner radius.
 TILE_RADIUS = 6
 
 
@@ -1335,9 +1277,6 @@ def _qr_card(w, h, code, reserve=0):
             f"panel is {w}x{h}; size the code against the card's budget")
     top = max(STROKE, (h - card_h - reserve) // 2)
     x0 = (w - card_w) // 2
-    # The gold sits OUTSIDE the card: a larger rounded rectangle behind a
-    # smaller white one, rather than an outline drawn on the card's own
-    # edge, which would eat pixels the quiet zone is holding.
     _round_rect(img, [x0 - STROKE, top - STROKE,
                       x0 + card_w + STROKE, top + card_h + STROKE],
                 CARD_RADIUS + STROKE, fill=OCHRE)
@@ -1364,9 +1303,6 @@ def qr_export(w, h, code, xfp, kind, path, mask=None, masks=None):
     img, d, below = _qr_card(w, h, code, reserve=int(h * 0.11))
     line = (f"{xfp.upper()}  ·  {SCRIPT_LABELS[kind].upper()}  ·  "
             f"{shown_path(path)}")
-    # Centred between the outside of the stroke and the bottom of the
-    # screen, which is what Ben asked for and what stops the line looking
-    # tacked onto the card.
     if mask is None:
         _fit(d, (w // 2, (below + h) // 2), line,
              int(h * 0.045), CREAM, "mm", int(w * 0.94))

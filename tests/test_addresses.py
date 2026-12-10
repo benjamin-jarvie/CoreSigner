@@ -22,14 +22,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coresigner"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shim"))
-import signer  # noqa: E402
+import signer
 
 # A-22: the pure signer has no BIP39. This is exactly the key the old
 # "abandon x11 about" mnemonic produced on regtest, so every address,
 # fee and signature these tests assert is unchanged.
 XPRV = "xprv9s21ZrQH143K3GJpoapnV8SFfukcVBSfeCficPSGfubmSFDxo1kuHnLisriDvSnRRuL2Qrg5ggqHKNVpxR86QEC8w35uxmGoggxtQTPvfUu"
 
-# Published reference vectors.
 BIP84_FIRST_RECEIVE = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
 BIP84_SECOND_RECEIVE = "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g"
 BIP84_FIRST_CHANGE = "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el"

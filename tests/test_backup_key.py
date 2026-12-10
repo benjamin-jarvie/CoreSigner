@@ -25,9 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import hal                              # noqa: E402
-import main as coresigner_main          # noqa: E402
-import signer                           # noqa: E402
+import hal
+import main as coresigner_main
+import signer
 
 # A real regtest master private key, the one every other suite signs with.
 KEY = ("tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ss"

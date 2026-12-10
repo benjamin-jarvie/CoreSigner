@@ -16,9 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import main as coresigner_main  # noqa: E402
-import qrsource  # noqa: E402
-import screens  # noqa: E402
+import main as coresigner_main
+import qrsource
+import screens
 
 fails = []
 
@@ -71,15 +71,11 @@ class FakeRpc:
     chain = "regtest"
 
     def call(self, method, *a, **k):
-        # home now asks for the master fingerprint on every repaint, and it
-        # subscripts what comes back. A double that returns "" for every
-        # method is not a wallet-shaped answer.
         if method == "listdescriptors":
             return {"descriptors": []}
         return ""
 
 
-# --- boot splash: the signing unit must activate the ordered unit ---------
 service = (ROOT / "image" / "coresigner.service").read_text()
 if "Wants=coresigner-splash.service" not in service:
     bad("coresigner.service orders after the splash but does not activate it")
@@ -87,7 +83,6 @@ else:
     ok("enabling coresigner.service also activates the brand splash")
 
 
-# --- boot splash: the dedicated entrypoint paints exactly one frame -------
 painted = []
 
 
@@ -98,7 +93,7 @@ class SplashDisplay:
         painted.append(image)
 
 
-import splash as coresigner_splash  # noqa: E402  (dedicated boot entrypoint)
+import splash as coresigner_splash
 
 real_argv = sys.argv
 real_dev_display = coresigner_splash.hal.DevDisplay
@@ -106,9 +101,6 @@ real_splash = screens.splash
 try:
     sys.argv = ["splash.py", "--dev", "--frames-dir", "unused"]
     coresigner_splash.hal.DevDisplay = lambda _path: SplashDisplay()
-    # build and dev are what the frame now says about the card
-    # (2026-09-23), and a stub that ignores them would let the
-    # entrypoint stop passing them without anything noticing.
     screens.splash = lambda w, h, build=None, dev=(): (
         "splash", w, h, build, tuple(dev))
     coresigner_splash.main()
@@ -117,9 +109,6 @@ finally:
     coresigner_splash.hal.DevDisplay = real_dev_display
     screens.splash = real_splash
 
-# The dev reasons come from the real filesystem this suite runs on, so
-# they are whatever the developer's machine is; the check is that the
-# entrypoint passes BOTH arguments and paints one frame.
 if len(painted) != 1 or painted[0][:3] != ("splash", 320, 240):
     bad(f"the splash entrypoint painted unexpected frames: {painted}")
 elif len(painted[0]) != 5:
@@ -202,7 +191,6 @@ else:
        "finishing the backup")
 
 
-# --- D6: a failing seed mode must hold its message ------------------------
 _real = {n: getattr(screens, n) for n in
          ("home", "keys_menu", "result", "busy", "review",
           "settings_menu")}
@@ -293,7 +281,7 @@ else:
 # below, and without it Ben's paper check would have cost 1,444 presses,
 # which is not a check anyone performs.
 sys.path.insert(0, str(ROOT / "tests"))
-from e2e_keys import check_keys, entry_keys      # noqa: E402
+from e2e_keys import check_keys, entry_keys
 
 KEY = ("tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ss"
        "vpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd")
@@ -313,11 +301,6 @@ for label, got, budget in (
     else:
         bad(f"{label}: {got} presses, over the {budget} budget")
 
-# The grid is one MODE at a time now and never a paged alphabet (map
-# typing, T2), so there is no page boundary left to cross. What has to
-# hold instead is that the d-pad reaches every cell from every cell, and
-# that DOWN from the bottom row is the ONE move that does not move,
-# because that is how the loop leaves the grid for ABORT and CHECK.
 _cells = screens.mode_cells(screens.modes("xprv")[0][1])
 _cols = screens.GRID_COLS
 _last = len(_cells) - 1
@@ -343,8 +326,6 @@ elif coresigner_main._cell_move("u", _cells, 0) != _bottom:
 else:
     ok("every cell moves on every press, except DOWN off the bottom")
 
-# Every cell is REACHABLE from every other, which is the property the
-# four checks above are each one example of.
 def _reach(start):
     seen, queue = {start}, [start]
     while queue:
@@ -363,10 +344,6 @@ else:
     bad("some cell cannot reach the whole grid with the d-pad")
 
 
-
-# --- I-6: the two decision screens, branch by branch ----------------------
-# Both were reached only through end-to-end sessions, so their individual
-# outcomes were never asserted. TESTING.md rule 3: exercise the branches.
 
 class Rec:
     """Records the actions_sel / selected each screen was drawn with."""

@@ -18,10 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 
-import hal        # noqa: E402
-import screens    # noqa: E402
+import hal
+import screens
 
-# Asked for in this order. The label is what the operator reads on screen.
 CONTROLS = [
     ("u", "JOYSTICK UP"),
     ("d", "JOYSTICK DOWN"),

@@ -13,10 +13,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
-import main as coresigner_main  # noqa: E402
-import screens as scr  # noqa: E402
-import qrchannel  # noqa: E402
+import signer
+import main as coresigner_main
+import screens as scr
+import qrchannel
 
 XPRV_A = "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd"
 
@@ -70,12 +70,7 @@ def grid_presses(charset, want, mode=0, cur=0):
     out = []
     for ch in want:
         want_mode, target = _mode_of(charset, ch)
-        while mode != want_mode:              # C cycles, one press each
-            # _same_cell and not a copy of it. Where the cursor lands
-            # after a toggle is the device's rule, and a script holding
-            # its own version of that rule is TESTING.md rule 11's two
-            # lists: the toggle changed on 2026-09-18 and this walked
-            # the grid from a cell the device had already left.
+        while mode != want_mode:
             here = scr.mode_cells(runs[mode][1])
             mode = (mode + 1) % len(runs)
             cur = coresigner_main._same_cell(
@@ -289,14 +284,14 @@ def main():
         # ---- Session K1: the same key twice is refused, once loaded ----
         # The KEYS screen no longer skips itself when nothing is loaded, so
         # Load a key is a row you choose rather than a screen you land on.
-        script1 = ("ra"                                  # Keys tile
-                   + keys_press(0, "Scan a key")         # nothing loaded yet
+        script1 = ("ra"
+                   + keys_press(0, "Scan a key")
                    + "a"         # accept the warning: the key loads
-                   + "b"         # back to KEYS, which now lists it
-                   + keys_press(1, "Scan a key")         # one key loaded now
+                   + "b"
+                   + keys_press(1, "Scan a key")
                    + "a"         # accept the warning: refused, same key
-                   + "a"         # dismiss the refusal
-                   + "b"         # KEYS -> home
+                   + "a"
+                   + "b"
                    + "draa")     # settings -> power off
         r = run_device(datadir, script1, work / "framesK1", qr_key=key_a)
         assert r.returncode == 0, f"K1 rc={r.returncode}\n{r.stderr[-900:]}"
@@ -314,12 +309,12 @@ def main():
         # confirm, review, sign, QR out, home, power off. The result screen
         # stopped offering POWER OFF on 2026-09-24, so the walk to
         # Settings is part of every script that ends there now.
-        script = ("ra" + keys_press(0, "Scan a key") + "a"   # Keys -> Scan -> warning
-                  + "b" + "b"                     # key menu -> Keys -> home
+        script = ("ra" + keys_press(0, "Scan a key") + "a"
+                  + "b" + "b"
                   + "a" + "a"                     # Sign tile: nobody owns it, dismiss
                   + "ra" + keys_press(1, "Type private key")
                   + entry_keys(xprv_b)
-                  + "b" + "b"                     # key menu -> Keys -> home
+                  + "b" + "b"
                   + "a"                           # Sign tile
                   # Two review pages, destination and change, since the
                   # screen went to one output a page: confirm B, advance
@@ -358,9 +353,9 @@ def main():
         # presses proves the code agrees with itself. `key_menu_press`
         # reads the real menu; the second argument is where the cursor is
         # left, because the menu reopens on the row it last ran.
-        script = ("ra" + keys_press(0, "Scan a key") + "a"  # Keys -> Scan a key -> warning
+        script = ("ra" + keys_press(0, "Scan a key") + "a"
                   + key_menu_press("Receiving addresses", 0)
-                  + "dda" + "b"                   # page on, back
+                  + "dda" + "b"
                   + key_menu_press("Backup key", 2)
                   # Two pages on, then LEFT to DONE and take it. CHECK
                   # IT is the pre-selected button now (Ben, 2026-09-19),
@@ -369,11 +364,11 @@ def main():
                   + key_menu_press("Discard key", 0)
                   + "ra"                          # confirm: DISCARD
                   + "da" + "a" + "c"              # Tools -> Check for leaks -> C leaves
-                  + "b"                           # Tools -> home
+                  + "b"
                   + "ra" + keys_press(0, "New key")   # Keys -> New key, done
                   + key_menu_press("Backup key", 0)
                   + "aa" + "la"                   # 3 pages, then DONE
-                  + "b" + "b"                     # key menu -> keys -> home
+                  + "b" + "b"
                   + "draa")
         r = run_device(datadir, script, work / "framesK3", qr_key=key_a)
         assert r.returncode == 0, f"K3 failed:\n{r.stderr[-1500:]}"
@@ -460,25 +455,18 @@ def main():
         # This session takes the file route, because that is the one that
         # writes something a check can find. A completed export leaves the
         # flow rather than dropping back on the script type.
-        script = ("ra" + "da" + "a"                   # Keys -> Scan a key -> warning
+        script = ("ra" + "da" + "a"
                   + key_menu_press("Export public key", 0)
-                  + "a"                               # SCRIPT TYPE -> Native segwit
+                  + "a"
                   # DERIVED. "dda" meant Wallet file until a second QR
                   # row was added above it, and then it meant Text to
                   # type: the file was never written and the assertion
                   # below is what finally said so.
                   + "d" * [lbl for lbl, _n in scr.EXPORT_OPTIONS].index(
-                      "Wallet file") + "a"            # EXPORT AS -> Wallet file
-                  + "a"                               # WHICH CHANNEL
-                  + "a"                               # written; dismiss
-                  # The dismissal draws the first address, so the walk is
-                  # two more presses and not three. Traced, 2026-10-16.
-                  + "a" * 2                           # addresses 2 and 3
-                  # A finished export leaves you one level deeper than a
-                  # plain key menu, so the walk out is three backs:
-                  # address pages, key menu, Keys, home. Then Settings
-                  # and Power off, since the result screen stopped
-                  # offering it on 2026-09-24.
+                      "Wallet file") + "a"
+                  + "a"
+                  + "a"
+                  + "a" * 2
                   + "b" + "b" + "b" + "draa")
         r = run_device(datadir, script, work / "framesK5",
                        qr_key=key_a, stick=stick5)
@@ -486,31 +474,14 @@ def main():
                                    f"STDERR:{r.stderr[-1200:]}\n"
                                    f"STDOUT:{r.stdout[-600:]}")
         fr5 = work / "framesK5"
-        # The QR carries its policy name in the letterbox, so four codes
-        # that look identical can be told apart (map ticket T0). The
-        # caption is part of the shipped frame, so it is part of the
-        # golden one.
-        # The QR is not shown in this session, which takes the file route.
-        # What the panel drew for it is proved against Sparrow's own zxing
-        # in tests/sparrow/test_export_interop.py, which is the decoder
-        # that matters (TESTING.md rule 8).
         xfp5, path5 = signer.origin_of(desc)
         assert xfp5 == xfp_a and path5.startswith("m/84h/"), \
             f"K5: Core wrote an unexpected origin: {xfp5} {path5}"
-        # Every key presents all four since D6, and the wallet this session
-        # used is already closed, so the list is EXPORT_ORDER rather than a
-        # live lookup.
-        # The menu carries a Multisig row under the four policies, so
-        # the expected render has to be given what the device gives it.
         assert _has(fr5, _render(
             scr.script_menu, signer.EXPORT_ORDER, 0, multisig=True)), \
             "K5: the script type was not asked before the QR"
         assert _has(fr5, _render(scr.export_options, 0)), \
             "K5: the export destination was never asked"
-        # The addresses come AFTER a successful export, because they are
-        # what you compare against the coordinator that just read it.
-        # total=3 because the walk after an export is bounded, and the
-        # screen draws a different bar for a list with a known end (D3).
         for i, addr in enumerate(want_addrs):
             assert _has(fr5, _render(scr.address_page, i, addr, "wpkh",
                                      total=3)), \
@@ -536,8 +507,8 @@ def main():
         signer.close_session(rpc)
         stick7 = work / "stick7"; stick7.mkdir()
         (stick7 / "junk.psbt").write_bytes(b"this is not a transaction" * 8)
-        script = ("ra" + keys_press(0, "Scan a key") + "a"  # Keys -> Scan -> warning
-                  + "b" + "b"           # key menu -> Keys -> home
+        script = ("ra" + keys_press(0, "Scan a key") + "a"
+                  + "b" + "b"
                   + "a"                 # Sign tile -> the stick
                   + "a"                 # dismiss whatever it says
                   + "draa")
@@ -559,7 +530,7 @@ def main():
         # a script key. The spare "a" is the tick on which the loop repaints
         # with the reason, and C then leaves.
         script8 = ("ra" + keys_press(0, "Scan a key") + "a"
-                   + "b" + "b"          # key menu -> Keys -> home
+                   + "b" + "b"
                    + "a"                # Sign tile -> the stick
                    + "a" + "c" + "draa")
         r = run_device(datadir, script8, work / "framesK8",
@@ -608,21 +579,21 @@ def main():
         # perfect, so a mistake at character 6 meant characters 49 to
         # 111 could not be typed at all (Ben, on the board, three times,
         # ending 2026-09-19).
-        pre9 = len(signer.TESTNET_PREFIX)            # already on screen
+        pre9 = len(signer.TESTNET_PREFIX)
         typed9, m9, c9 = grid_presses(
             "xprv", XPRV_A[pre9:wrong_at] + typo)
         trip9, m9b, c9b = grid_presses(
-            "xprv", XPRV_A[wrong_at + 1], m9, c9)    # stopped by the message
+            "xprv", XPRV_A[wrong_at + 1], m9, c9)
         rest9, m9c, c9c = grid_presses(
             "xprv", XPRV_A[wrong_at + 1:], m9b, c9b)
-        script = ("ra" + keys_press(0, "Scan a key") + "a"   # Keys -> Scan
-                  + key_menu_press("Backup key", 0)  # paper, no chooser
-                  + "aa" + "a"                   # 3 pages, then CHECK IT
-                  + typed9 + trip9               # up to the mistake, then on
-                  + "a"                          # dismiss the message
-                  + rest9                        # the rest of the key
-                  + "a"                          # DONE, the bar has focus
-                  + "la"                         # corrections: LEFT to EXIT
+        script = ("ra" + keys_press(0, "Scan a key") + "a"
+                  + key_menu_press("Backup key", 0)
+                  + "aa" + "a"
+                  + typed9 + trip9
+                  + "a"
+                  + rest9
+                  + "a"
+                  + "la"
                   # A finished export leaves you one level deeper than a
                   # plain key menu, so the walk out is three backs:
                   # address pages, key menu, Keys, home. Then Settings
@@ -721,8 +692,6 @@ def main():
                  [{"desc": d, "active": True, "timestamp": "now",
                    "range": [0, 200], "internal": "/1/*" in d}
                   for d in pubs10], wallet="watch10")
-        # watchB is watch-only and cannot spend, so K10 mines its own
-        # coins into a wallet that holds keys.
         rpc.call("createwallet", "miner10")
         mine10 = rpc.call("getnewaddress", wallet="miner10")
         rpc.call("generatetoaddress", 101, mine10, wallet="miner10")
@@ -737,13 +706,11 @@ def main():
         frames10.write_text("\n".join(qrchannel.psbt_to_frames(psbt10)))
         signer.close_session(rpc)
 
-        script = ("ra" + keys_press(0, "Scan a key") + "a"   # Keys -> Scan
-                  + "b" + "b"                     # key menu -> Keys -> home
+        script = ("ra" + keys_press(0, "Scan a key") + "a"
+                  + "b" + "b"
                   # walk away: Tools, the leak check, out again
                   + "da" + "a" + "c" + "b"
-                  # and Settings, About, out again
                   + "dra" + "da" + "a" + "b"
-                  # back to the key, through its whole menu, and out
                   + "ra" + "a" + "b" + "b"
                   # now sign, with the key that has been sitting there:
                   # two review pages, destination and change, then home
@@ -788,11 +755,11 @@ def main():
             # verdict screen (devil's advocate on A5, 2026-09-06).
             qr11 = work / f"addr-{want.replace(' ', '')}.txt"
             qr11.write_text(f"{XPRV_A}\n{addr}\n")
-            script11 = ("ra" + keys_press(0, "Scan a key") + "a"  # load A
-                        + "b" + "b"                  # key menu -> Keys -> home
+            script11 = ("ra" + keys_press(0, "Scan a key") + "a"
+                        + "b" + "b"
                         + home_press("tools")
                         + tools_press("Check an address")
-                        + "a"                        # dismiss the verdict
+                        + "a"
                         + "b" + "draa")
             r11 = run_device(datadir, script11, work / f"framesK11-{want}",
                              qr_key=qr11)
@@ -832,10 +799,9 @@ def main():
         # RIGHT once per policy walks the whole ring and comes home; the
         # final LEFT proves the walk goes both ways.
         script12 = ("ra" + keys_press(0, "Scan a key") + "a"
-                    # loading a key lands on that key's own menu
                     + key_menu_press("Receiving addresses")
-                    + "r" * len(order12)        # all the way round
-                    + "l"                       # and one step back
+                    + "r" * len(order12)
+                    + "l"
                     + "b" + "b" + "b" + "draa")
         r12 = run_device(datadir, script12, work / "framesK12", qr_key=key_a)
         assert r12.returncode == 0, f"K12 failed:\n{r12.stderr[-900:]}"
@@ -865,19 +831,16 @@ def main():
         card13 = work / "card13"; card13.mkdir()
         script13 = ("ra" + keys_press(0, "Scan a key") + "a"
                     + key_menu_press("Export public key")
-                    + "a"                        # SCRIPT TYPE -> native segwit
-                    # DERIVED, for the same reason K5's is: a second QR
-                    # row moved this one down.
+                    + "a"
                     + "d" * [lbl for lbl, _n in scr.EXPORT_OPTIONS].index(
-                        "Wallet file") + "a"     # EXPORT AS -> Wallet file
-                    + "da"                       # CHANNEL -> the second row
-                    + "a"                        # dismiss
-                    + "a" * 3                    # the three addresses
+                        "Wallet file") + "a"
+                    + "da"
+                    + "a"
+                    + "a" * 3
                     + "b" + "b" + "b" + "draa")
         r13 = run_device(datadir, script13, work / "framesK13",
                          qr_key=key_a, stick=stick13, card=card13)
         assert r13.returncode == 0, f"K13 failed:\n{r13.stderr[-900:]}"
-        # The chooser must have OFFERED both, named as the code names them.
         assert _has(work / "framesK13",
                     _render(scr.choose_channel, ["stick", "card"], 1)), \
             "K13: the chooser did not offer both media with the card second"

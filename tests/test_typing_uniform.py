@@ -21,9 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 sys.path.insert(0, str(ROOT / "tests"))
-import hal                              # noqa: E402
-import main as coresigner_main          # noqa: E402
-import screens                          # noqa: E402
+import hal
+import main as coresigner_main
+import screens
 
 fails = []
 
@@ -105,7 +105,6 @@ def to_bar(charset):
     return "d" * downs
 
 
-# --- 1. DOWN reaches the bar, and LEFT then A leaves ---------------------
 for label, charset, drive in SCREENS:
     got, _sess = drive(to_bar(charset) + "la")
     if got is None:
@@ -114,7 +113,6 @@ for label, charset, drive in SCREENS:
         bad(f"{label}: DOWN, LEFT, A returned {got!r}, so the left-hand "
             "button is not reachable by going down")
 
-# --- 2. DOWN from the bar loops back to the top of the grid --------------
 for label, charset, drive in SCREENS:
     got, _sess = drive(to_bar(charset) + "d" + to_bar(charset) + "la")
     if got is None:
@@ -122,9 +120,6 @@ for label, charset, drive in SCREENS:
     else:
         bad(f"{label}: the d-pad does not loop through the bar; got {got!r}")
 
-# --- 3. the centre press is SELECT, not an exit --------------------------
-# One press of A and one of P on the first cell of the grid. Both type a
-# character, so neither leaves, and the script runs out.
 for label, _charset, drive in SCREENS:
     for press in ("a", "p"):
         got, _sess = drive(press)
@@ -135,7 +130,6 @@ for label, _charset, drive in SCREENS:
     else:
         ok(f"{label}: A and P both select the character, neither leaves")
 
-# --- 4. B with nothing typed leaves ------------------------------------
 for label, _charset, drive in SCREENS:
     got, _sess = drive("b")
     if got is None:
@@ -143,9 +137,6 @@ for label, _charset, drive in SCREENS:
     else:
         bad(f"{label}: B with nothing typed returned {got!r}")
 
-# --- 5. no button is marked while the grid has the focus -----------------
-# The frame BEFORE the first press is the screen as it opens, which is
-# the one Ben was reading when he decided ABORT could not be reached.
 for label, charset, drive in SCREENS:
     _got, sess = drive("b")
     first = sess.display.shown[0]
@@ -158,7 +149,6 @@ for label, charset, drive in SCREENS:
     else:
         ok(f"{label}: nothing on the bar is marked until it has the focus")
 
-# --- 6. one renderer, and every screen reaches it ------------------------
 src = (ROOT / "coresigner" / "main.py").read_text()
 renders = src.count("screens.text_entry(")
 if renders != 2:
