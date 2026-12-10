@@ -10,14 +10,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
+import signer
 
 fails = []
 def ok(m): print("ok  ", m)
 def bad(m): fails.append(m); print("FAIL", m)
 
 def main():
-    import random as _r  # test harness only, for the rpc port
+    import random as _r
     datadir = tempfile.mkdtemp(prefix="gen-")
     (Path(datadir) / "bitcoin.conf").write_text(
         "regtest=1\n[regtest]\nrpcport=%d\n" % _r.randint(20000, 60000))

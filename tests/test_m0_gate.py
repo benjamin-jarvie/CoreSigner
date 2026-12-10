@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "m0"))
-import m0_gate  # noqa: E402
+import m0_gate
 
 fails = []
 

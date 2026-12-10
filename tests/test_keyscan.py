@@ -13,9 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import main as coresigner_main  # noqa: E402
-import qrchannel  # noqa: E402
-import screens  # noqa: E402
+import main as coresigner_main
+import qrchannel
+import screens
 
 XPRV = "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd"
 # Core's own descriptor for the key above, with the checksum Core computes

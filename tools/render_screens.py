@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coresigner"))
-import screens  # noqa: E402
+import screens
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "art/screens")
 OUT.mkdir(parents=True, exist_ok=True)

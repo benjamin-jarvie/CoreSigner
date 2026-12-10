@@ -27,8 +27,8 @@ import qrcode
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "coresigner"))
 sys.path.insert(0, str(REPO / "hw" / "vendor"))
-import qrchannel  # noqa: E402
-import screens     # noqa: E402
+import qrchannel
+import screens
 
 SPARROW_BUILD = REPO / "tests/sparrow/.build"
 JAVA = SPARROW_BUILD / "jdk-25.0.4.1+1/Contents/Home/bin/java"
@@ -43,7 +43,7 @@ def main():
     classpath = ((SPARROW_BUILD / "cp.txt").read_text().strip()
                  + ":" + str(SPARROW_BUILD / "out"))
     tmp = Path(tempfile.mkdtemp(prefix="outbound-"))
-    rng = random.Random(7)          # fixed, so the number is reproducible
+    rng = random.Random(7)
 
     total = misses = 0
     geometry = set()

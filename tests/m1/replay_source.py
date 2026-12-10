@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "coresigner"))
-import qrchannel  # noqa: E402
-import screens     # noqa: E402
+import qrchannel
+import screens
 
 
 class ReplaySource:
@@ -71,8 +71,6 @@ class ImageReplaySource(ReplaySource):
                 self.undecodable += 1
         super().__init__(frames, repeat_each=repeat_each, loop=loop)
 
-
-# ---- scripted awkward cases, for ticket 05 and the ticket 08 tests ----------
 
 GARBAGE = "not a qr code at all"
 FOREIGN_UR = "ur:crypto-account/1-1/lpadaxcsencyhkrpnddshmgtwtiaaeaeae"
@@ -138,23 +136,16 @@ def _selftest():
     checks.append(("oversize frame refused", got == psbt and err == 1,
                    "MAX_FRAME_CHARS held, scan still completed"))
 
-    # Dropping a whole pure part used to strand the transfer. Since ticket 09
-    # the frame list carries fountain parts past the pure cycle, so the mixed
-    # parts reconstruct what was lost. This is the property that keeps a
-    # transfer alive when zxing cannot read one of Core Signer's frames.
     got, err, n = assemble(ReplaySource(frames[1:]))
     checks.append(("missing pure part recovers from fountain parts",
                    got == psbt, "ticket 09"))
 
-    # With no fountain parts at all there is nothing to recover from, which is
-    # what the old one-cycle output amounted to.
     pure_only = [f for f in frames
                  if int(f.split("/")[1].split("-")[0]) <= len(frames) // 2]
     got, err, n = assemble(ReplaySource(pure_only[1:]))
     checks.append(("pure cycle alone cannot recover a lost part", got is None,
                    "why ticket 09 changed psbt_to_frames"))
 
-    # the image path, through real pyzbar
     import tempfile
     tmp = Path(tempfile.mkdtemp(prefix="replay-"))
     images = qrchannel.frames_to_images(frames, panel=(320, 240))

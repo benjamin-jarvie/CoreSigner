@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
+import signer
 
 fails = []
 def ok(m): print("ok  ", m)

@@ -17,10 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 
-from PIL import Image, ImageDraw          # noqa: E402
-import hal                                 # noqa: E402
-import qrchannel                           # noqa: E402
-import qrsource                            # noqa: E402
+from PIL import Image, ImageDraw
+import hal
+import qrchannel
+import qrsource
 
 
 def viewfinder(display, frame, line1, line2, rotate=0, fill=False):

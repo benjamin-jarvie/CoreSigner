@@ -169,6 +169,4 @@ for s in survived:
     print(f"  survivor: {s}")
 for s in skipped:
     print(f"  did not apply: {s}")
-# A skip is a failure. It is the same hole TESTING.md rule 12a names in
-# its other half: a run that reports success for a mutation nothing ran.
 sys.exit(1 if survived or skipped else 0)

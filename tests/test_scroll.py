@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import screens                          # noqa: E402
+import screens
 
 fails = []
 
@@ -44,9 +44,6 @@ KEY = ("tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ss"
        "vpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd")
 DESC = "wpkh([73c5da0a/84h/0h/0h]xpub6" + "A" * 90 + "/0/*)#aaaaaaaa"
 
-#: Each entry renders the screen holding MORE than one screenful, plus
-#: what kind of bar it should be: "bounded" when the end is known,
-#: "endless" when pressing down goes on for ever.
 SCROLLABLE = {
     "menu (via keys_menu)": (
         lambda w, h: screens.keys_menu(
@@ -98,8 +95,6 @@ def _bar(img):
     return thumb, rail
 
 
-# --- 1. every screen that holds more than it shows draws the bar --------
-
 for w, h in ((320, 240), (240, 240)):
     for name, (render, kind) in SCROLLABLE.items():
         thumb, rail = _bar(render(w, h))
@@ -109,9 +104,6 @@ for w, h in ((320, 240), (240, 240)):
         if not rail:
             bad(f"{w}x{h} {name}: a thumb with no track behind it")
             continue
-        # The endless kind never reaches the bottom of its track; the
-        # bounded kind is free to. A bar that claimed to know the length
-        # of an endless list would be a lie told in pixels (D3).
         reaches_end = max(thumb) >= max(rail + thumb) - 1
         if kind == "endless" and reaches_end:
             bad(f"{w}x{h} {name}: the endless bar reaches the bottom, "
@@ -119,11 +111,6 @@ for w, h in ((320, 240), (240, 240)):
         else:
             ok(f"{w}x{h} {name}: {kind} bar drawn")
 
-
-# --- 2. the list above must cover every screen that can scroll ---------
-# This is the half that survives the next screen. A screen scrolls when it
-# takes `pages` or `index`, so read the signatures rather than trusting
-# whoever adds one to remember this file.
 
 covered = " ".join(SCROLLABLE)
 missing = []

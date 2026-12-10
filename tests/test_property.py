@@ -25,9 +25,9 @@ from hypothesis import given, settings, strategies as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 
-import qrchannel      # noqa: E402
-import filechannel    # noqa: E402
-import signer         # noqa: E402
+import qrchannel
+import filechannel
+import signer
 
 EXAMPLES = 200
 
@@ -704,8 +704,6 @@ def prop_an_unreadable_decode_is_refused_not_signed():
         del node[path[-1]]
         return answer
 
-    # The third column is the word the refusal must contain, so the
-    # screen names the problem rather than saying only that there is one.
     cases = [
         ("a whole v0 answer", v0(), None),
         ("a whole v2 answer", v2(), None),

@@ -25,8 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import hal                      # noqa: E402
-import main as coresigner_main       # noqa: E402
+import hal
+import main as coresigner_main
 
 fails = []
 
@@ -122,7 +122,7 @@ if got:
 else:
     ok("a directory that does not exist is not a channel")
 
-import shutil  # noqa: E402
+import shutil
 shutil.rmtree(work, ignore_errors=True)
 
 # --- 5. the mount unit is what makes filechannel safe -------------------
@@ -183,37 +183,18 @@ for flag in ("noexec", "nosuid", "nodev"):
 #
 # 4,000 presses here: well past where the old code died, fast because
 # nothing is drawn.
-import traceback                                       # noqa: E402
+import traceback
 
 stick6 = tempfile.mkdtemp()
-# BOTH channels must exist, or state_load takes its single-channel
-# branch, the first BACK returns TO_HOME, and the loop under test never
-# runs at all. The first version of this check did exactly that: it
-# consumed ONE of its four thousand presses, never entered _load_by_qr,
-# and reported a "peak depth" measured over a single call. Two
-# independent reviewers caught it on 2026-09-08; the fix it was written
-# to protect was never exercised by it.
-# "a" picks a channel at the menu, the loader then reads one press and
-# backs out, and the menu comes round again: two presses per round trip.
-# The menu opens on row 0, which is the QR channel, and the row is
-# remembered, so a single "d" half way through moves every later round to
-# the stick. Without it _load_by_stick is never entered at all and its
-# recursion mutation survives (2026-09-08).
 sess6 = coresigner_main.Session(NullDisplay(),
                            hal.DevButtons("ab" * 1000 + "d" + "ab" * 1000),
                            rpc=NullRpc(), animate=False, on_device=False,
                            stick_dir=stick6)
 sess6.qr = type("Camera", (), {
-    "available": True,           # so the CHANNEL MENU appears and loops
+    "available": True,
     "strings": lambda self: iter(()),
     "scan_psbt_frames": lambda self: iter(()),
 })()
-# Every depth seen, not the maximum. A threshold is the wrong assertion
-# here: restoring the recursion in _load_by_stick makes the inner
-# state_load reset the channel row, so the stick is entered ONCE and the
-# stack grows by three frames, which no sensible threshold catches. What
-# a loop guarantees and recursion cannot is that the depth never changes
-# at all (2026-09-08).
 depths = []
 entered = {"stick": 0, "qr": 0}
 real_stick = coresigner_main.Session._load_by_stick

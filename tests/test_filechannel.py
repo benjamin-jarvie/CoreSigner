@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coresigner"))
-import filechannel  # noqa: E402
+import filechannel
 
 FAILURES = []
 
@@ -106,8 +106,6 @@ _real_open = Path.open
 
 
 def _grow_on_open(self, *a, **k):
-    # os.open, not write_bytes: write_bytes goes through Path.open, which
-    # is the method being patched, and recurses for ever.
     if self.name == "grow.psbt":
         fd = os.open(grower, os.O_WRONLY | os.O_TRUNC)
         try:

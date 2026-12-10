@@ -19,9 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import hal                          # noqa: E402
-import main as coresigner_main           # noqa: E402
-import screens                      # noqa: E402
+import hal
+import main as coresigner_main
+import screens
 
 fails = []
 
@@ -97,8 +97,6 @@ def recorder(sess, names, into):
         setattr(sess, name, note)
 
 
-# --- 1. the key menu: four rows, four handlers ---------------------------
-
 def run_key_menu(sess):
     ran = []
     recorder(sess, ("_export", "_browse_addresses", "_backup_paper",
@@ -116,8 +114,6 @@ pin("KEY", [(lab, note) for lab, note, _k in screens.KEY_MENU_OPTIONS],
     "Discard key": "_discard",
 })
 
-
-# --- 3. the ways to get a key, in the order the KEYS screen lists them ---
 
 for i, (label, _note) in enumerate(screens.KEYS_ACTIONS):
     s = session("")
@@ -208,8 +204,6 @@ pin("SCRIPT TYPE", [(label, note) for label, note, _k in SCRIPT_ROWS],
      "Multisig…": "_export_multisig"})
 
 
-# --- 4c. how a cosigner record leaves, and what Advanced offers --------
-
 def run_cosigner(sess):
     ran = []
     recorder(sess, ("_export_qr",), ran)
@@ -236,8 +230,6 @@ def run_multisig(sess):
     # SCREEN is what says the right row ran.
     undo = _stub(coresigner_main.signer,
                  cosigner_path=lambda *a, **k: "48h/0h/0h/1h")
-    # The REAL one, captured first: coresigner_main.screens is this module's
-    # own `screens`, so a stub that calls it by name calls itself.
     real = screens.account_menu
     undo2 = _stub(coresigner_main.screens,
                   account_menu=lambda *a, **k: (ran.append("account")
@@ -245,7 +237,7 @@ def run_multisig(sess):
     try:
         sess._export_multisig("coresigner")
     except hal.ScriptExhausted:
-        pass            # the account menu asks again; the row still ran
+        pass
     finally:
         undo2(); undo()
     return ran[0] if ran else "nothing"
@@ -255,8 +247,6 @@ pin("MULTISIG",
     [(label, note) for label, note, _k in
      screens.multisig_rows("m/48'/0'/0'/2'", "m/48'/0'/0'/1'", 0)],
     run_multisig,
-    # "Type a path…" is absent while screens.TYPED_PATH is False, and the
-    # pin reads the real rows, so this maps what is DRAWN.
     {"Native segwit": "_export_cosigner",
      "Nested segwit": "_export_cosigner",
      "Account number": "account",
@@ -269,8 +259,6 @@ if screens.TYPED_PATH:
 else:
     ok("the typed path is off, so no row reaches _export_typed_path")
 
-
-# --- 5. tools ------------------------------------------------------------
 
 def run_tools(sess):
     ran = []
@@ -346,11 +334,6 @@ else:
         bad("_export returned silently on a key with no policies; the "
             "user is sent back with nothing said")
 
-# Browsing addresses has the SAME root and a different symptom:
-# _page_addresses did order[0] on the tuple available_kinds returned, and
-# IndexError is no more catchable by HANDLED than ZeroDivisionError was.
-# Fixed alongside the export menu; missed on the first pass through it
-# (2026-09-07).
 disp3 = Painted()
 sess3 = coresigner_main.Session(disp3, hal.DevButtons("a"), rpc=NoPolicies())
 try:
@@ -369,11 +352,6 @@ else:
     else:
         bad("_browse_addresses returned silently with nothing on screen")
 
-# Dead buttons. Ben reported one off the board on 2026-09-05 (BACK did
-# nothing on the backup menu) and TESTING.md rule 11 came out of it. A
-# sweep of every button-reading loop on 2026-09-07 found two more: the
-# signed screen ignored BACK, and DOWN turned the page on the export's
-# text screens but did nothing on the backup's.
 class Keys:
     """Presses, then a guaranteed way out so a stuck loop is not a hang."""
 
@@ -412,10 +390,6 @@ except hal.ScriptExhausted:
     bad(f"DOWN is still dead on the backup pages: {_pages - 1} "
         "presses did not reach the last one")
 
-# _next_kind indexes order[0] the same way _export and _page_addresses
-# did. Its only caller is guarded, so this is defence rather than a live
-# bug; three instances of one mistake is enough to stop finding a fourth
-# by accident.
 if coresigner_main._next_kind("wpkh", "r", ()) != "wpkh":
     bad("_next_kind on an empty policy list does not return the kind it "
         "was given")

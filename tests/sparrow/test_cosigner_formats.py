@@ -25,15 +25,11 @@ from harness import Java, Regtest, Results
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer  # noqa: E402
+import signer
 
 PATH = "48h/1h/0h/2h"
 DERIV = "m/48'/1'/0'/2'"
 
-#: Everything Core Signer could hand a coordinator, and the shapes M7 named
-#: that turn out not to work. Kept in one place because the NEGATIVES
-#: are the point: they are what stops the JSON being written the wrong
-#: way if it is ever written at all.
 def formats(xfp, tpub):
     flat = {"chain": "XRT", "xfp": xfp.upper(), "account": 0,
             "p2wsh_deriv": DERIV, "p2wsh": tpub}
@@ -47,9 +43,6 @@ def formats(xfp, tpub):
     }
 
 
-#: What each importer must do with each format. This is the table M8
-#: decides from, so a change in Sparrow shows up here as a failure
-#: rather than as a surprise in someone's wallet.
 EXPECT = {
     # Krux and SeedSigner both extend SpecterDIY, so the one-liner IS
     # the Specter DIY format and all three read it.
@@ -69,17 +62,7 @@ EXPECT = {
     ("PassportMultisig", "one-liner"): False,
 }
 
-#: Whether Sparrow's UI offers a FILE import for each menu entry, and
-#: the exact words it puts in the list. Core Signer has to name the entry a
-#: person picks, so it reads the menu rather than guessing at it. Three
-#: entries are scan-only, which no amount of format work changes.
-#:
-#: These two flags are also what decides the BUTTONS. `hw_airgapped.fxml`
-#: is an Accordion, `HwAirgappedController` puts one pane in it per
-#: importer, and `FileImportPane` shows "Scan..." and "Import File..."
-#: according to `isKeystoreImportScannable()` and
-#: `isFileFormatAvailable()`. So pinning them here pins what Core Signer's
-#: export screen is allowed to tell a person to press.
+#: Sparrow shows "Scan..." and "Import File..." per entry from isKeystoreImportScannable() and isFileFormatAvailable().
 MENU = {
     "SpecterDIY": ("Specter DIY", True),
     "Krux": ("Krux", True),
@@ -107,10 +90,6 @@ def main():
             f = work / (name.replace(" ", "_") + ".txt")
             f.write_text(body)
             files[name] = f
-        # THE ONE-LINER COMES FROM THE DEVICE, not from this file. The
-        # rest of the table is built here because Core Signer does not write
-        # those shapes, and the point of them is what they prove about
-        # the one it does.
         written = signer.write_cosigner(net.rpc, net.wallet, PATH, work)
         files["one-liner"] = written
         r.record("the device writes one line, named by the fingerprint",
@@ -148,11 +127,7 @@ def main():
                  f"{signer.cosigner_path(net.rpc)} and "
                  f"{signer.cosigner_path(net.rpc, 'sh-wsh')}")
 
-        # A TRAILING NEWLINE BREAKS IT. Sparrow refuses the file with
-        # one, and with \r\n, and with two, where a LEADING space is
-        # tolerated. Writing a text file without a final newline looks
-        # like an oversight, so this is the check that stops someone
-        # helpfully adding one.
+        # Sparrow refuses the file with a trailing newline, with \r\n and with two newlines.
         for name, suffix in (("a newline", "\n"), ("CRLF", "\r\n"),
                              ("two newlines", "\n\n")):
             f = work / "nl.txt"
@@ -163,12 +138,7 @@ def main():
                      out[0] != "OK",
                      out[1][:40] if len(out) > 1 else out[0])
 
-        # THE SCAN PATH IS A DIFFERENT QUESTION, and it does not use
-        # those importers: only Bip93 implements KeystoreCodexImport, so
-        # everything else arrives through QRScanDialog, whose Result
-        # carries an ExtendedKey or an OutputDescriptor. These drive the
-        # two drongo parsers that dialog hands the payload to. Not the
-        # dialog, which needs a camera.
+        # Only Bip93 implements KeystoreCodexImport. Everything else arrives through QRScanDialog, whose Result carries an ExtendedKey or an OutputDescriptor.
         SCANS = {
             "the one-liner": (record, False),
             "the one-liner with a range": (record + "/0/*", False),
@@ -191,13 +161,7 @@ def main():
                      (f"{out[1]} {out[2]}" if took
                       else out[0] + " " + (out[1][:34] if len(out) > 1 else "")))
 
-        # WHAT CORESIGNER ACTUALLY PUTS ON THE QR. The scan wants a whole
-        # descriptor, and `wsh(<key>)` is NOT one: Core refuses it with
-        # "A function is needed within P2WSH", so Core Signer would be emitting
-        # a string its own brain calls invalid. `sortedmulti(1, ...)` is
-        # a descriptor both agree on, and its script type matches the
-        # P2WSH wallet the key is being added to, which is what
-        # `getScannedKeystore(ScriptType)` is handed.
+        # Core refuses wsh(<key>) with "A function is needed within P2WSH". sortedmulti(1, ...) is a valid descriptor.
         qr = signer.cosigner_qr(net.rpc, net.wallet, PATH)
         f = work / "qr.txt"
         f.write_text(qr)

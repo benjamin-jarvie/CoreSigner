@@ -17,10 +17,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-from PIL import Image, ImageColor, ImageDraw  # noqa: E402
-import main as coresigner_main  # noqa: E402
-import screens  # noqa: E402
-import qrchannel  # noqa: E402
+from PIL import Image, ImageColor, ImageDraw
+import main as coresigner_main
+import screens
+import qrchannel
 
 fails = []
 
@@ -79,17 +79,14 @@ def collisions(drawn):
 
 ImageDraw.ImageDraw.text = _measured_text
 
-# Worst case in every field the flows can actually produce.
 XPRV = ("xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvv"
-        "NKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi")          # 111 chars
+        "NKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi")
 ADDR = "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr"
 OUTPUTS = [(ADDR, 0.03444556), ("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
                                 21.21212121), (ADDR, 0.1), (ADDR, 0.2)]
 
 COSIGNERS = [("a1b2c3d4", "m/48h/0h/0h/2h"), ("e5f6a7b8", "m/48h/0h/0h/2h"),
              ("09c1d2e3", "m/48h/0h/0h/2h")]
-# A blinded path, which is what M4 proved Core signs on: three hardened
-# levels of 31 bits each, so the longest path this device can be told.
 BLINDED = [(f"{i:08x}", "m/607137099h/1711870460h/1965312408h")
            for i in (0x4513369e, 0x73c5da0a, 0xbeb4fc29)]
 # A quorum too wide to name key by key. P2WSH allows up to 20 pubkeys in
@@ -159,13 +156,7 @@ CASES = {
     "result-complete": lambda w, h: screens.result(
         w, h, ok=True, label="SIGNED", note="ready to send",
         detail="shown as 12 QR frames", actions_sel=1),
-    # Six screens had no case at all until 2026-09-08, so neither the fit
-    # check nor the collision check had ever rendered them. The guard
-    # below fails if a seventh appears.
     "about": lambda w, h: screens.about(w, h),
-    # These two were in MENUS below, which checks menu GEOMETRY and does
-    # not run the fit or collision checks. Rendered for one purpose and
-    # never for the other, which reads as covered and is not.
     "settings-menu": lambda w, h: screens.settings_menu(w, h, 1),
     "channel-menu": lambda w, h: screens.channel_menu(w, h, 1),
     "scanning": lambda w, h: screens.scanning(
@@ -233,10 +224,6 @@ CASES = {
     "address-taproot": lambda w, h: screens.address_page(w, h, 2, "bcrt1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr", "tr"),
     "address-segwit": lambda w, h: screens.address_page(
         w, h, 0, "bc1q635yhaml2afumm27jxsjmqayczf5nf0xmm9zh0", "wpkh"),
-    # Map correction, C1 and C2. The interruption's worst case is two
-    # wide characters and a two-digit box; the summary's is a two-digit
-    # count, which widens every sentence on it, and a list long enough
-    # to need the bar.
     "wrong-character": lambda w, h: screens.wrong_character(w, h, 28, 4,
                                                             "W", "M"),
     "corrections-claim": lambda w, h: screens.corrections(
@@ -260,16 +247,10 @@ CASES = {
         w, h, ["stick", "card"], 1),
     "confirm-discard": lambda w, h: screens.confirm_discard(w, h, "d2b7e45c", 1),
     "export-options": lambda w, h: screens.export_options(w, h, 0),
-    # The cosigner rows and the two routes out (map M11). The path on the
-    # row is the longest the named rows can produce, which is mainnet's
-    # m/48'/0'/0'/2' at the same width as regtest's.
     "cosigner-options": lambda w, h: screens.cosigner_options(w, h, 1),
     "multisig-menu": lambda w, h: screens.multisig_menu(
         w, h, screens.multisig_rows("m/48'/0'/0'/2'", "m/48'/0'/0'/1'", 9), 3),
     "account-menu": lambda w, h: screens.account_menu(w, h, 9),
-    # The worst path a person can type: three hardened levels of 31 bits,
-    # which is the shape buidl's secure_secret_path builds and the only
-    # thing this row exists for.
     "path-echo": lambda w, h: screens.path_echo(
         w, h, "m/607137099'/1711870460'/1965312408'", "7asmw9jj", 1),
     "script-menu-cosigner": lambda w, h: screens.script_menu(
@@ -285,12 +266,6 @@ CASES = {
                                                                     "descriptor"),
 }
 
-# ---- every menu starts in the same place, and below its own divider ----
-# Found on the board 2026-09-05: the selection box on a four-row menu was
-# drawn through the title and the line under it, and two menus had their own
-# geometry so each one began at a different height. This looks for the
-# highlight colour above the divider, which is what that bug looks like in
-# pixels, and pins that the first row lands identically on every menu.
 MENUS = {
     "keys": lambda w, h: screens.keys_menu(w, h, [("coresigner", "d2b7e45c")], 0),
     "key": lambda w, h: screens.key_menu(w, h, "d2b7e45c", 0),
@@ -335,8 +310,6 @@ def _ochre_rows(img):
 
 
 for w, h in [(320, 240), (240, 240)]:
-    # The divider is gone; what the first row must clear is the title,
-    # which sits centred in the space above MENU_TOP.
     title_bottom = int(h * screens.MENU_TOP / 2) + int(h * 0.035)
     tops = {}
     for name, render in MENUS.items():
@@ -356,25 +329,11 @@ for w, h in [(320, 240), (240, 240)]:
         bad(f"{w}x{h}: menus start at different heights: {tops}")
 
 
-# EVERY screen must have a case, or the two checks above are reporting on
-# whatever somebody remembered to add. Six had none until 2026-09-08:
-# about, scanning, qr_export, text_entry and verified,
-# which between them are the export card, the viewfinder, the keyboard a
-# key is typed into and the screen that says a paper backup is good.
-#
-# A screen is a public function in screens.py whose first two parameters
-# are w and h. That leaves out scrollbar (which draws onto a canvas it is
-# handed), and modes, mode_cells and text_pages, which return
-# data rather than a frame.
 _tree = ast.parse((ROOT / "coresigner" / "screens.py").read_text())
 _screens = [n.name for n in _tree.body
             if isinstance(n, ast.FunctionDef)
             and not n.name.startswith("_")
             and [a.arg for a in n.args.args][:2] == ["w", "h"]]
-#: Screens checked by a loop of their own further down rather than by a
-#: CASES entry, and why. Named here rather than found by searching the
-#: whole file, because MENUS renders two screens for a geometry check that
-#: runs neither of the checks above: a mention is not a check.
 CHECKED_ELSEWHERE = {
     "backup_page": "paginated per page in the text_pages loop below",
 }
@@ -424,9 +383,6 @@ finally:
     for name, method in draw_methods.items():
         setattr(ImageDraw.ImageDraw, name, method)
 
-# Ben (2026-09-01): the splash names the brand, "Bitcoin Butlers" in gold.
-# It is no longer monochrome; it must still use only brand tokens, never a
-# stray colour.
 allowed = {screens.CREAM, screens.OCHRE, screens.GREY}
 unexpected = set(used_splash_colours) - allowed
 if unexpected:
@@ -490,7 +446,6 @@ def _has_bar(**kw):
                          Decimal("0.0001"), input_total_btc=Decimal("1"),
                          **kw)
     px = img.load()
-    # The bar lives in the right-hand margin, clear of anything else.
     return any(px[x, y][:3] == _GOLD
                for x in range(img.width - 8, img.width)
                for y in range(int(img.height * 0.16),
@@ -560,7 +515,6 @@ _browse = _drawn(lambda w, h: screens.address_page(w, h, 10, ADDR42, "wpkh",
                                                    switchable=True))
 _said = [t for t, _ in _export]
 
-# 1. WHICH address, in the words a person uses out loud.
 if any(t.startswith("1ST  RECEIVE") for t in _said):
     ok("the address screen says WHICH address it is, as 1ST")
 else:
@@ -570,9 +524,6 @@ if any("11TH  RECEIVE" in t for t, _ in _browse):
 else:
     bad("index 10 is not drawn as 11TH")
 
-# 2. NOT the policy, on the walk after an export, where it was chosen
-#    two screens ago. It stays on the endless browse, where LEFT and
-#    RIGHT change it and nothing else would show that they had.
 if not any("SEGWIT" in t for t in _said):
     ok("the export walk does not repeat the policy you already chose")
 else:
@@ -582,15 +533,11 @@ if any("NATIVE SEGWIT" in t for t, _ in _browse):
 else:
     bad("the browse screen no longer says which policy it is showing")
 
-# 3. No footer.
 if not any("compare" in t for t in _said + [t for t, _ in _browse]):
     ok("the compare-every-group footer is gone")
 else:
     bad("the compare-every-group footer is still drawn")
 
-# 4. BIGGER. Measured against the layout Ben complained about, which
-#    fixed four groups to a row and shrank from h*0.075 to fit the
-#    width. Not a re-derivation of the new rule: it is the old one.
 _probe = ImageDraw.Draw(Image.new("RGB", (320, 240)))
 _was = int(240 * 0.075)
 while _was > int(240 * 0.03):
@@ -605,7 +552,6 @@ else:
     bad(f"the address type is {_new_h}px tall against {_old_h}px before; "
         "E-7 item 5 asked for the room the footer freed")
 
-# 5. The hardened mark, in the notation of the wallet beside you.
 _ctx.update(w=320, h=240, name="qr-export", over=[], drawn=[])
 screens.qr_export(320, 240, Image.new("RGB", (100, 100)), "73c5da0a",
                   "wpkh", "m/84h/0h/0h")
@@ -811,18 +757,6 @@ if _on_check.crop(_BAR).tobytes() != _on_abort.crop(_BAR).tobytes():
 else:
     bad("LEFT does not change which button is marked")
 
-# 8. EVERY SENTENCE THE DEVICE DRAWS STARTS WITH A CAPITAL. Ben's rule
-#    (2026-09-19, map correction C5). The device's copy was lower case
-#    on purpose once: "write this down. it opens the wallet".
-#
-#    Checked on the SOURCE, not on the render, and that matters. A
-#    rendered line can be the middle of a wrapped sentence, so a render
-#    check flags "them, you may not be able to recover" and is useless.
-#    The source knows which string STARTS a piece of copy: the argument
-#    _fit is given, or the first line of the list _fit_block is given.
-#    Titles, button labels and the character grid are not sentences and
-#    are not passed to either.
-
 COPY_ARG = {"_fit": 2, "_fit_block": 1, "_hold": 1, "_row": 4}
 
 
@@ -834,7 +768,7 @@ def _opening_text(node):
         head = node.values[0]
         if isinstance(head, ast.Constant) and isinstance(head.value, str):
             return head.value
-        return None          # opens with a substitution: nothing to judge
+        return None
     if isinstance(node, (ast.List, ast.Tuple)) and node.elts:
         return _opening_text(node.elts[0])
     return None
@@ -843,14 +777,6 @@ def _opening_text(node):
 lower = []
 for _f in ("coresigner/screens.py", "coresigner/main.py"):
     _tree = ast.parse((ROOT / _f).read_text())
-    # A SENTENCE A HELPER RETURNS is copy too. `_core_says` returned
-    # "that is not a valid key, check what you typed" and `_hold` drew
-    # it, and this check saw only the literal AT the `_hold` call site,
-    # which was `self._hold(self._core_says(exc))`: nothing to judge.
-    # It shipped in the same diff that capitalised fourteen others
-    # (two-axis review, 2026-09-23). Every returned literal in these two
-    # modules is copy or nothing, so judging them all costs no false
-    # alarms; measured, not assumed.
     for _node in ast.walk(_tree):
         if isinstance(_node, ast.Return) and _node.value is not None:
             _t = _opening_text(_node.value)
@@ -863,7 +789,6 @@ for _f in ("coresigner/screens.py", "coresigner/main.py"):
                  else getattr(_node.func, "id", ""))
         if _name not in COPY_ARG:
             continue
-        # self._hold(detail) puts the copy one argument earlier.
         _i = 0 if (_name == "_hold"
                    and isinstance(_node.func, ast.Attribute)) else COPY_ARG[_name]
         if len(_node.args) <= _i:

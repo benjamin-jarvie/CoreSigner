@@ -17,7 +17,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "coresigner"))
-import signer  # noqa: E402
+import signer
 
 BUILD = Path(__file__).resolve().parent / ".build"
 JAVA_BIN = BUILD / "jdk-25.0.4.1+1/Contents/Home/bin/java"
@@ -118,10 +118,6 @@ class Regtest:
                                        stderr=subprocess.DEVNULL)
         self.rpc = signer.Rpc(self.datadir, chain="regtest")
         for _ in range(80):
-            # A node that has ALREADY EXITED will never answer, and
-            # waiting the full forty seconds for it turns a clear failure
-            # into an obscure one further down. The old loop did exactly
-            # that, and the port it could not bind was never named.
             if self.daemon.poll() is not None:
                 raise RuntimeError(
                     f"bitcoind exited with {self.daemon.returncode} before "
@@ -146,8 +142,6 @@ class Regtest:
             self.daemon.terminate()
             self.daemon.wait(timeout=30)
         return False
-
-    # -- convenience -----------------------------------------------------
 
     def mine(self, n=1):
         self.rpc.call("generatetoaddress", n, self.miner_addr, wallet=MINER)

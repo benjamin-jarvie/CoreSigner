@@ -19,9 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import signer                       # noqa: E402
-import main as coresigner_main           # noqa: E402
-import hal                          # noqa: E402
+import signer
+import main as coresigner_main
+import hal
 
 fails = []
 

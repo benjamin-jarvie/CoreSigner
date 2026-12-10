@@ -25,8 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
-import hal                          # noqa: E402
-import main as coresigner_main           # noqa: E402
+import hal
+import main as coresigner_main
 
 fails = []
 
@@ -145,7 +145,7 @@ try:
     sess.state_home()
 except hal.ScriptExhausted:
     pass
-except Exception as exc:                       # noqa: BLE001
+except Exception as exc:
     bad(f"walking the menus raised {type(exc).__name__}: {exc}")
 
 if rpc.dropped:

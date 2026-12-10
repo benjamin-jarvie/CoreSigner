@@ -52,7 +52,6 @@ def main():
             fp, path, xpub = net.account(script_type)
             print(f"=== {script_type}   {path} ===")
 
-            # 1. derivation agreement with Core, both branches
             derived = {}
             for branch, purpose in ((0, "RECEIVE"), (1, "CHANGE")):
                 mine = [line.split("\t")[1] for line in
@@ -66,7 +65,6 @@ def main():
                          f"(12 addrs)", mine == core,
                          "" if mine == core else f"{mine[:1]} vs {core[:1]}")
 
-            # 2. fund two batches so no case reuses another's UTXOs
             def batch(spec, derived=derived):
                 out = {}
                 for purpose, index in spec:

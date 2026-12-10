@@ -24,10 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "coresigner"))
 sys.path.insert(0, str(ROOT / "tests" / "sparrow"))
-import signer                                   # noqa: E402
-from harness import Java, Regtest, Results      # noqa: E402
+import signer
+from harness import Java, Regtest, Results
 
-#: Core Signer's four policies, and what Sparrow calls each of them.
 POLICIES = (("wpkh", "P2WPKH"), ("tr", "P2TR"),
             ("sh", "P2SH_P2WPKH"), ("pkh", "P2PKH"))
 

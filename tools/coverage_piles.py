@@ -28,9 +28,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# (file, function, pile, what). Every function holding an uncovered line
-# must appear exactly once, and every row here must still name a function
-# that exists and still holds one.
 C = [
  ("coresigner/hal.py", "DeviceDisplay.__init__", 2,
   "ST7789 panel init over SPI"),
@@ -217,7 +214,6 @@ def stale(claimed, unclaimed):
     for fn, hits in sorted(unclaimed.items()):
         for f, line in hits:
             problems.append(f"{fn}::{f} line {line} is in no row below")
-    # The reverse direction, which the line-number version never asked.
     for fn, f, _, _ in C:
         if f not in defined(ROOT / fn):
             problems.append(f"{fn}::{f} is named below but no longer exists")
